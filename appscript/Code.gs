@@ -193,6 +193,125 @@ function getPengaturanLengkap() {
   };
 }
 
+/*=========================================
+PENGATURAN WEBSITE
+Disimpan di sheet "PengaturanWeb" (kolom: key, value).
+- get_web_settings  (GET)  : dibaca semua halaman publik
+- update_web_settings (POST): hanya dari admin panel
+
+KEAMANAN (disarankan): di editor Apps Script buka
+Project Settings > Script Properties, tambahkan properti ADMIN_KEY
+dengan isi yang SAMA dengan ADMIN_PASSWORD di js/admin.js.
+Jika ADMIN_KEY diisi, perubahan pengaturan ditolak bila kunci tidak cocok.
+=========================================*/
+
+var WEB_SETTINGS_DEFAULT = {
+  // identitas
+  nama_madrasah: "MI Ulul Fikri",
+  lokasi_singkat: "Tajurhalang - Bogor",
+  tagline: "Madrasah Hebat Bermartabat",
+  deskripsi_footer: "Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami, cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.",
+  // kontak
+  telepon: "+62 831 3873 5745",
+  email: "miululfikri82@gmail.com",
+  alamat: "Jl. Setapak No. 33, Kp. Karet RT 01 RW 012, Desa Tajurhalang, Kecamatan Tajurhalang, Kabupaten Bogor, Jawa Barat",
+  jam_operasional: "Senin - Sabtu\n07.00 - 16.30 WIB",
+  maps_embed: "",
+  maps_link: "",
+  // whatsapp
+  wa_tampil: "Ya",
+  wa_nomor: "6283138735745",
+  wa_pesan: "Assalamu'alaikum, saya ingin bertanya tentang MI Ulul Fikri.",
+  wa_label: "Hubungi Kami",
+  // sosial media
+  facebook: "https://www.facebook.com/miululfikri.yufi",
+  instagram: "https://www.instagram.com/miululfikri_tajurhalang",
+  youtube: "https://youtube.com/@uf_tajurhalang2551",
+  tiktok: "https://www.tiktok.com/@uf_tajurhalang72",
+  // tombol RDM
+  rdm_tampil: "Ya",
+  rdm_url: "https://misululfikri.rdm-host.my.id/",
+  rdm_label: "RDM",
+  // tampilan
+  warna_utama: "#198754",
+  mode_default: "terang",
+  topbar_tampil: "Ya",
+  // menu (JSON array nama file yang disembunyikan)
+  menu_sembunyi: "[]",
+  // footer
+  copyright: "\u00a9 2026 MI Ulul Fikri. All Rights Reserved.",
+  developer: "IT MI Ulul Fikri",
+  // banner
+  banner_aktif: "Tidak",
+  banner_teks: "",
+  banner_link: "",
+  banner_link_label: "Selengkapnya",
+  banner_warna: "kuning",
+  banner_versi: "1",
+  // pemeliharaan
+  maintenance_aktif: "Tidak",
+  maintenance_judul: "Website sedang dalam pemeliharaan",
+  maintenance_pesan: "Kami sedang melakukan pembaruan. Silakan kunjungi kembali beberapa saat lagi.",
+  // statistik beranda
+  stat_siswa: "332",
+  stat_guru: "20",
+  stat_kelas: "10",
+  stat_prestasi: "225"
+};
+
+function getWebSettings() {
+  var sh = sheet("PengaturanWeb");
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(["key", "value"]);
+  }
+  var values = sh.getDataRange().getValues();
+  var hasil = {};
+  for (var i = 1; i < values.length; i++) {
+    if (values[i][0]) hasil[values[i][0]] = values[i][1];
+  }
+  Object.keys(WEB_SETTINGS_DEFAULT).forEach(function (k) {
+    if (!(k in hasil)) hasil[k] = WEB_SETTINGS_DEFAULT[k];
+  });
+  // hanya kirim key yang dikenal (kunci rahasia / sampah tidak ikut keluar)
+  var bersih = {};
+  Object.keys(WEB_SETTINGS_DEFAULT).forEach(function (k) {
+    bersih[k] = hasil[k] === null || hasil[k] === undefined ? "" : hasil[k];
+  });
+  return bersih;
+}
+
+function setWebSettings(data) {
+  var sh = sheet("PengaturanWeb");
+  // kolom value dipaksa teks biasa supaya nilai seperti "+62 ..." tidak dibaca sebagai rumus
+  sh.getRange("B:B").setNumberFormat("@");
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(["key", "value"]);
+  }
+  var values = sh.getDataRange().getValues();
+  var posisi = {};
+  for (var i = 1; i < values.length; i++) {
+    if (values[i][0]) posisi[values[i][0]] = i + 1;
+  }
+  Object.keys(WEB_SETTINGS_DEFAULT).forEach(function (key) {
+    if (!(key in data)) return;
+    var nilai = data[key];
+    if (nilai === null || nilai === undefined) nilai = "";
+    nilai = String(nilai).substring(0, 2000);
+    if (posisi[key]) {
+      sh.getRange(posisi[key], 2).setValue(nilai);
+    } else {
+      sh.appendRow([key, nilai]);
+    }
+  });
+  return getWebSettings();
+}
+
+function adminKeyValid(body) {
+  var kunci = PropertiesService.getScriptProperties().getProperty("ADMIN_KEY");
+  if (!kunci) return true; // belum dikonfigurasi: perilaku lama
+  return String(body.kunci || "") === kunci;
+}
+
 /* ================= doGet: untuk membaca data (publik & admin) ================= */
 function doGet(e) {
   var action = e.parameter.action || "";
@@ -222,6 +341,9 @@ function doGet(e) {
   }
   if (action === "get_pengaturan") {
     return jsonOutput(getPengaturanLengkap());
+  }
+  if (action === "get_web_settings") {
+    return jsonOutput(getWebSettings());
   }
 
   return ContentService.createTextOutput("Script aktif. Gunakan parameter ?action=").setMimeType(ContentService.MimeType.TEXT);
@@ -283,6 +405,12 @@ function doPost(e) {
   }
   if (action === "update_pengaturan") {
     return jsonOutput({ result: "success", data: setPengaturan(body) });
+  }
+  if (action === "update_web_settings") {
+    if (!adminKeyValid(body)) {
+      return jsonOutput({ result: "error", message: "Kunci admin tidak cocok. Periksa ADMIN_KEY di Script Properties." });
+    }
+    return jsonOutput({ result: "success", data: setWebSettings(body) });
   }
 
   return jsonOutput({ result: "error", message: "Aksi tidak dikenali" });

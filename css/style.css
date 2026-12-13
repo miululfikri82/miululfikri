@@ -1123,3 +1123,338 @@ body.dark-mode table {
     color: white;
 
 }
+
+/* ==========================================================
+   TAMPILAN BERSAMA (disinkronkan untuk semua halaman)
+   Topbar, navbar, hero, kartu fitur, footer, mode gelap
+========================================================== */
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    overflow-x: hidden;
+}
+
+img {
+    max-width: 100%;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(25, 135, 84, .55);
+    outline-offset: 2px;
+}
+
+/* ---------- Topbar ---------- */
+.topbar {
+    background: linear-gradient(90deg, #0B5D3B, #198754);
+    color: #fff;
+    font-size: 13px;
+    padding: 8px 0;
+}
+
+.topbar span,
+.topbar i {
+    color: #fff;
+}
+
+.topbar i {
+    margin-right: 6px;
+    color: #ffc107;
+}
+
+.topbar a {
+    color: #fff;
+    margin-left: 12px;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.topbar a i {
+    margin: 0;
+    color: #fff;
+}
+
+.topbar a:hover i {
+    color: #ffc107;
+}
+
+/* ---------- Navbar ---------- */
+.navbar {
+    padding-top: .6rem;
+    padding-bottom: .6rem;
+}
+
+.navbar-brand h4 {
+    font-size: 1.2rem;
+    line-height: 1.2;
+}
+
+.navbar-brand small {
+    font-size: .78rem;
+    line-height: 1.2;
+}
+
+.navbar .nav-link {
+    font-weight: 500;
+    padding: .55rem .85rem;
+    position: relative;
+    transition: color .2s;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    color: var(--primary);
+}
+
+@media (min-width: 1200px) {
+
+    .navbar .nav-link::after {
+        content: "";
+        position: absolute;
+        left: .85rem;
+        right: .85rem;
+        bottom: .2rem;
+        height: 2px;
+        background: var(--primary);
+        transform: scaleX(0);
+        transition: transform .25s;
+    }
+
+    .navbar .nav-link.active::after,
+    .navbar .nav-link:hover::after {
+        transform: scaleX(1);
+    }
+
+    .navbar .dropdown-toggle::after {
+        position: static;
+        height: auto;
+        background: none;
+        transform: none;
+        border-top: .3em solid;
+        border-right: .3em solid transparent;
+        border-left: .3em solid transparent;
+    }
+}
+
+.navbar .dropdown-menu {
+    border: 0;
+    border-radius: 14px;
+    padding: .5rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .12);
+}
+
+.navbar .dropdown-item {
+    border-radius: 8px;
+    padding: .5rem .9rem;
+    font-weight: 500;
+}
+
+.navbar .dropdown-item:hover,
+.navbar .dropdown-item.active {
+    background: rgba(25, 135, 84, .12);
+    color: var(--primary);
+}
+
+@media (max-width: 1199.98px) {
+
+    .navbar .navbar-nav {
+        padding: .75rem 0;
+    }
+
+    .navbar .dropdown-menu {
+        box-shadow: none;
+        background: transparent;
+        padding-left: 1rem;
+    }
+
+    .nav-actions {
+        padding-bottom: .75rem;
+    }
+}
+
+/* ---------- Hero (beranda) ---------- */
+.hero {
+    background: linear-gradient(135deg, rgba(25, 135, 84, .10), rgba(255, 193, 7, .12));
+    padding: 80px 0;
+}
+
+.hero h1 {
+    font-weight: 800;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    color: #0B5D3B;
+    margin-bottom: .25rem;
+}
+
+.hero h2 {
+    font-weight: 600;
+    font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+    color: var(--text);
+}
+
+.hero p {
+    max-width: 520px;
+    line-height: 1.8;
+}
+
+.hero-img {
+    max-height: 460px;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .15));
+}
+
+/* ---------- Kartu fitur & statistik (beranda) ---------- */
+.feature {
+    background: var(--bg);
+}
+
+.feature-card {
+    height: 100%;
+    padding: 28px 24px;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+    transition: transform .3s, box-shadow .3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .12);
+}
+
+.feature-card h4 {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.feature-card p {
+    margin-bottom: 0;
+    font-size: .92rem;
+}
+
+.feature-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 18px;
+}
+
+.counter {
+    background: var(--section-bg);
+}
+
+.counter h2 {
+    font-weight: 800;
+}
+
+.pengumuman {
+    background: var(--bg);
+}
+
+/* ---------- Judul bagian (badge + h2) seragam di semua halaman ---------- */
+section .badge.bg-warning {
+    font-weight: 600;
+    padding: .45rem .9rem;
+    border-radius: 50px;
+}
+
+section h2.fw-bold {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+/* ---------- Footer: warna teks agar terbaca di atas hijau ---------- */
+.footer h3,
+.footer h5 {
+    color: #fff;
+}
+
+.footer-bottom {
+    font-size: 14px;
+}
+
+.footer-bottom,
+.footer-bottom strong {
+    color: #fff;
+}
+
+/* ---------- Mode gelap: komponen Bootstrap bawaan ---------- */
+body.dark-mode .bg-white {
+    background-color: var(--card) !important;
+}
+
+body.dark-mode .text-dark:not(.badge) {
+    color: var(--text) !important;
+}
+
+body.dark-mode .navbar-toggler {
+    border-color: rgba(255, 255, 255, .35);
+}
+
+body.dark-mode .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+body.dark-mode .dropdown-menu {
+    background: var(--card);
+}
+
+body.dark-mode .dropdown-item {
+    color: #fff;
+}
+
+body.dark-mode .dropdown-item:hover,
+body.dark-mode .dropdown-item.active {
+    background: rgba(34, 197, 94, .18);
+    color: #22c55e;
+}
+
+body.dark-mode .hero {
+    background: linear-gradient(135deg, rgba(34, 197, 94, .10), rgba(255, 193, 7, .06));
+}
+
+body.dark-mode .hero h1 {
+    color: #22c55e;
+}
+
+body.dark-mode .btn-light {
+    background: var(--card);
+    border-color: var(--card);
+    color: #fff;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: var(--card);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, .2);
+}
+
+body.dark-mode .list-group-item {
+    background: var(--card);
+    color: var(--text);
+}
+
+body.dark-mode .feature-card,
+body.dark-mode .contact-card {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+/* ---------- Aksesibilitas ---------- */
+@media (prefers-reduced-motion: reduce) {
+
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}

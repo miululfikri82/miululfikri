@@ -678,3 +678,280 @@ function simpanPengaturanUmum(btn) {
             btn.innerHTML = originalHtml;
         });
 }
+
+/* ============ PENGATURAN WEBSITE ============ */
+// Nilai bawaan (harus sama dengan WEB_SETTINGS_DEFAULT di appscript/Code.gs)
+const WS_DEFAULT = {
+    nama_madrasah: "MI Ulul Fikri",
+    lokasi_singkat: "Tajurhalang - Bogor",
+    tagline: "Madrasah Hebat Bermartabat",
+    deskripsi_footer: "Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami, cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.",
+    telepon: "+62 831 3873 5745",
+    email: "miululfikri82@gmail.com",
+    alamat: "Jl. Setapak No. 33, Kp. Karet RT 01 RW 012, Desa Tajurhalang, Kecamatan Tajurhalang, Kabupaten Bogor, Jawa Barat",
+    jam_operasional: "Senin - Sabtu\n07.00 - 16.30 WIB",
+    maps_embed: "",
+    maps_link: "",
+    wa_tampil: "Ya",
+    wa_nomor: "6283138735745",
+    wa_pesan: "Assalamu'alaikum, saya ingin bertanya tentang MI Ulul Fikri.",
+    wa_label: "Hubungi Kami",
+    facebook: "https://www.facebook.com/miululfikri.yufi",
+    instagram: "https://www.instagram.com/miululfikri_tajurhalang",
+    youtube: "https://youtube.com/@uf_tajurhalang2551",
+    tiktok: "https://www.tiktok.com/@uf_tajurhalang72",
+    rdm_tampil: "Ya",
+    rdm_url: "https://misululfikri.rdm-host.my.id/",
+    rdm_label: "RDM",
+    warna_utama: "#198754",
+    mode_default: "terang",
+    topbar_tampil: "Ya",
+    menu_sembunyi: "[]",
+    copyright: "\u00a9 2026 MI Ulul Fikri. All Rights Reserved.",
+    developer: "IT MI Ulul Fikri",
+    banner_aktif: "Tidak",
+    banner_teks: "",
+    banner_link: "",
+    banner_link_label: "Selengkapnya",
+    banner_warna: "kuning",
+    banner_versi: "1",
+    maintenance_aktif: "Tidak",
+    maintenance_judul: "Website sedang dalam pemeliharaan",
+    maintenance_pesan: "Kami sedang melakukan pembaruan. Silakan kunjungi kembali beberapa saat lagi.",
+    stat_siswa: "332",
+    stat_guru: "20",
+    stat_kelas: "10",
+    stat_prestasi: "225",
+};
+
+let wsTersimpan = {}; // salinan nilai terakhir dari server (untuk deteksi perubahan banner)
+let wsDirty = false;
+let wsSudahDimuat = false;
+
+function wsFields() {
+    return document.querySelectorAll("#tabWebSettings [data-ws]");
+}
+
+function wsSetDirty(nilai) {
+    wsDirty = nilai;
+    const el = document.getElementById("wsDirty");
+    if (el) el.style.display = nilai ? "inline" : "none";
+}
+
+function wsIsiForm(data) {
+    wsFields().forEach((el) => {
+        const k = el.dataset.ws;
+        if (k in data) el.value = data[k] === null || data[k] === undefined ? "" : data[k];
+    });
+    // menu: centang = tampil
+    let sembunyi = [];
+    try {
+        sembunyi = JSON.parse(data.menu_sembunyi || "[]");
+    } catch (e) { /* abaikan */ }
+    document.querySelectorAll("#tabWebSettings [data-ws-menu]").forEach((cb) => {
+        cb.checked = sembunyi.indexOf(cb.dataset.wsMenu) === -1;
+    });
+    wsSinkronWarna();
+}
+
+function wsAmbilForm() {
+    const out = {};
+    wsFields().forEach((el) => {
+        out[el.dataset.ws] = el.value.trim();
+    });
+    const sembunyi = [];
+    document.querySelectorAll("#tabWebSettings [data-ws-menu]").forEach((cb) => {
+        if (!cb.checked) sembunyi.push(cb.dataset.wsMenu);
+    });
+    out.menu_sembunyi = JSON.stringify(sembunyi);
+    out.wa_nomor = (out.wa_nomor || "").replace(/\D/g, "");
+    return out;
+}
+
+function wsSinkronWarna() {
+    const teks = document.querySelector('#tabWebSettings [data-ws="warna_utama"]');
+    const picker = document.querySelector('#tabWebSettings [data-ws-color="warna_utama"]');
+    if (!teks || !picker) return;
+    const valid = /^#[0-9a-fA-F]{6}$/.test(teks.value.trim());
+    if (valid) picker.value = teks.value.trim();
+    const btn = document.getElementById("wsPreviewBtn");
+    const badge = document.getElementById("wsPreviewBadge");
+    const w = valid ? teks.value.trim() : "#198754";
+    if (btn) {
+        btn.style.backgroundColor = w;
+        btn.style.borderColor = w;
+    }
+    if (badge) badge.style.background = w;
+}
+
+function wsValidasi(d) {
+    const salah = [];
+    const urlOk = (v) => !v || /^https?:\/\/\S+$/i.test(v);
+    if (!d.nama_madrasah) salah.push("Nama madrasah tidak boleh kosong.");
+    if (!/^#[0-9a-fA-F]{6}$/.test(d.warna_utama)) salah.push("Warna utama harus berformat #RRGGBB, misalnya #198754.");
+    if (d.email && !/^\S+@\S+\.\S+$/.test(d.email)) salah.push("Format email tidak valid.");
+    if (d.wa_tampil === "Ya" && !/^\d{9,15}$/.test(d.wa_nomor)) salah.push("Nomor WhatsApp harus 9-15 angka, diawali kode negara (contoh 6283138735745).");
+    ["facebook", "instagram", "youtube", "tiktok", "rdm_url", "maps_link"].forEach((k) => {
+        if (!urlOk(d[k])) salah.push("Tautan \"" + k.replace("_", " ") + "\" harus diawali http:// atau https://.");
+    });
+    if (d.rdm_tampil === "Ya" && !d.rdm_url) salah.push("Tautan RDM wajib diisi bila tombol RDM ditampilkan.");
+    if (d.maps_embed && !/^https:\/\/www\.google\.com\/maps\/embed/i.test(d.maps_embed)) {
+        salah.push("Alamat embed peta harus diawali https://www.google.com/maps/embed (salin isi src dari kode sematkan peta).");
+    }
+    if (d.banner_link && !(urlOk(d.banner_link) || /^[\w\-./#?=&]+$/.test(d.banner_link))) salah.push("Tautan banner tidak valid.");
+    if (d.banner_aktif === "Ya" && !d.banner_teks) salah.push("Isi banner wajib diisi bila banner diaktifkan.");
+    ["stat_siswa", "stat_guru", "stat_kelas", "stat_prestasi"].forEach((k) => {
+        if (d[k] !== "" && !/^\d{1,6}$/.test(d[k])) salah.push("Statistik beranda harus berupa angka bulat.");
+    });
+    return Array.from(new Set(salah));
+}
+
+function muatWebSettings() {
+    const st = document.getElementById("wsStatusMuat");
+    st.innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Memuat pengaturan...</span>';
+    fetch(`${GOOGLE_SCRIPT_URL}?action=get_web_settings`)
+        .then((res) => {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+        })
+        .then((data) => {
+            if (!data || typeof data !== "object" || data.result === "error") {
+                throw new Error((data && data.message) || "Respons tidak dikenali. Pastikan Code.gs terbaru sudah di-deploy ulang.");
+            }
+            wsTersimpan = data;
+            wsIsiForm(Object.assign({}, WS_DEFAULT, data));
+            wsSudahDimuat = true;
+            wsSetDirty(false);
+            st.innerHTML = "";
+        })
+        .catch((err) => {
+            // tampilkan nilai bawaan supaya form tetap bisa dipakai
+            wsIsiForm(WS_DEFAULT);
+            st.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Gagal memuat dari server: ${err.message}. Form berisi nilai bawaan; jangan simpan sebelum masalah ini teratasi agar tidak menimpa pengaturan yang ada.</span>`;
+        });
+}
+
+function simpanWebSettings(btn) {
+    const st = document.getElementById("wsStatusSimpan");
+    if (!wsSudahDimuat) {
+        st.innerHTML = '<span class="text-danger">Pengaturan belum berhasil dimuat dari server. Klik Muat Ulang dulu.</span>';
+        return;
+    }
+    const data = wsAmbilForm();
+    const salah = wsValidasi(data);
+    if (salah.length) {
+        st.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill"></i> ' + salah.join("<br>") + "</span>";
+        return;
+    }
+    // banner muncul lagi bagi pengunjung yang pernah menutupnya bila isinya diubah
+    const bannerBerubah = ["banner_aktif", "banner_teks", "banner_link", "banner_warna"].some((k) => (wsTersimpan[k] || "") !== data[k]);
+    data.banner_versi = bannerBerubah ? String(Date.now()) : wsTersimpan.banner_versi || "1";
+
+    const asli = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
+    st.innerHTML = "";
+
+    postAction(Object.assign({ action: "update_web_settings", kunci: ADMIN_PASSWORD }, data))
+        .then((res) => {
+            if (res && res.result === "success") {
+                wsTersimpan = res.data || data;
+                wsSetDirty(false);
+                try { localStorage.removeItem("web_settings_v1"); } catch (e) { /* abaikan */ }
+                st.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill"></i> Tersimpan. Pengunjung akan melihat perubahan saat membuka atau memuat ulang halaman.</span>';
+            } else {
+                st.innerHTML = `<span class="text-danger">Gagal: ${(res && res.message) || "Terjadi kesalahan."}</span>`;
+            }
+        })
+        .catch((err) => {
+            st.innerHTML = `<span class="text-danger">Gagal menyimpan: ${err.message}</span>`;
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = asli;
+        });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const tab = document.getElementById("tabWebSettings");
+    if (!tab) return;
+
+    // muat saat tab pertama kali dibuka
+    document.querySelector('#adminTabs [data-tab="tabWebSettings"]')?.addEventListener("click", () => {
+        if (!wsSudahDimuat) muatWebSettings();
+    });
+    document.getElementById("wsMuatUlang")?.addEventListener("click", () => {
+        if (wsDirty && !confirm("Ada perubahan yang belum disimpan. Muat ulang dan buang perubahan?")) return;
+        muatWebSettings();
+    });
+    document.getElementById("wsSimpan")?.addEventListener("click", function () {
+        simpanWebSettings(this);
+    });
+
+    // tandai ada perubahan
+    tab.addEventListener("input", (e) => {
+        if (e.target.matches("[data-ws], [data-ws-color]")) wsSetDirty(true);
+    });
+    tab.addEventListener("change", (e) => {
+        if (e.target.matches("[data-ws], [data-ws-menu], [data-ws-color]")) wsSetDirty(true);
+    });
+    window.addEventListener("beforeunload", (e) => {
+        if (wsDirty) {
+            e.preventDefault();
+            e.returnValue = "";
+        }
+    });
+
+    // pemilih warna <-> kolom hex
+    tab.querySelector('[data-ws-color="warna_utama"]')?.addEventListener("input", function () {
+        tab.querySelector('[data-ws="warna_utama"]').value = this.value;
+        wsSinkronWarna();
+    });
+    tab.querySelector('[data-ws="warna_utama"]')?.addEventListener("input", wsSinkronWarna);
+
+    // cadangan: unduh
+    document.getElementById("wsEkspor")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(wsAmbilForm(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "pengaturan-website-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // cadangan: pulihkan dari file (hanya mengisi form, belum menyimpan)
+    document.getElementById("wsImpor")?.addEventListener("change", function () {
+        const file = this.files[0];
+        const st = document.getElementById("wsStatusSimpan");
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const d = JSON.parse(reader.result);
+                if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("Isi file bukan objek pengaturan.");
+                const bersih = {};
+                Object.keys(WS_DEFAULT).forEach((k) => {
+                    if (k in d && k !== "banner_versi") bersih[k] = String(d[k]);
+                });
+                if (!Object.keys(bersih).length) throw new Error("Tidak ada pengaturan yang dikenali di file ini.");
+                wsIsiForm(Object.assign({}, wsAmbilForm(), bersih));
+                wsSetDirty(true);
+                st.innerHTML = '<span class="text-success">File cadangan dimuat ke form. Periksa, lalu klik Simpan Pengaturan.</span>';
+            } catch (err) {
+                st.innerHTML = `<span class="text-danger">File tidak valid: ${err.message}</span>`;
+            }
+            this.value = "";
+        };
+        reader.readAsText(file);
+    });
+
+    // kembalikan ke bawaan (mengisi form saja, belum menyimpan)
+    document.getElementById("wsReset")?.addEventListener("click", () => {
+        if (!confirm("Kembalikan semua isian ke nilai bawaan? Perubahan baru berlaku setelah Anda menekan Simpan Pengaturan.")) return;
+        wsIsiForm(WS_DEFAULT);
+        wsSetDirty(true);
+        document.getElementById("wsStatusSimpan").innerHTML = '<span class="text-muted">Nilai bawaan dimuat ke form. Klik Simpan Pengaturan untuk menerapkannya.</span>';
+    });
+});
