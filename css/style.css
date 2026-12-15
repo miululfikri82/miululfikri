@@ -1458,3 +1458,87 @@ body.dark-mode .contact-card {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* ---------- Galeri: pratinjau foto (lightbox) ---------- */
+.gallery-item {
+    cursor: zoom-in;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: rgba(0, 0, 0, .9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 64px;
+}
+
+.lightbox[hidden] {
+    display: none;
+}
+
+.lightbox-fig {
+    margin: 0;
+    max-width: 100%;
+    max-height: 100%;
+    text-align: center;
+}
+
+.lightbox-fig img {
+    max-width: 100%;
+    max-height: calc(100vh - 160px);
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.lightbox-fig figcaption {
+    color: #fff;
+    margin-top: 12px;
+    font-weight: 500;
+}
+
+.lightbox-btn {
+    position: absolute;
+    border: 0;
+    background: rgba(255, 255, 255, .15);
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.lightbox-btn:hover {
+    background: rgba(255, 255, 255, .3);
+}
+
+.lightbox-close {
+    top: 16px;
+    right: 16px;
+}
+
+.lightbox-prev {
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.lightbox-next {
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+@media (max-width: 575.98px) {
+    .lightbox {
+        padding: 56px 12px;
+    }
+}

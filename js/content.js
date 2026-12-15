@@ -19,7 +19,7 @@ function formatTanggal(str) {
 // Ubah link share Google Drive (format apa pun: /file/d/ID/view, ?id=ID, dst)
 // jadi link gambar langsung yang bisa dipakai di <img src="...">.
 // Kalau bukan link Drive, dikembalikan apa adanya (misal link gambar dari host lain).
-function ubahLinkGambar(url) {
+function ubahLinkGambar(url, lebar) {
     if (!url) return url;
     url = url.trim();
     if (!url.includes("drive.google.com")) return url;
@@ -33,7 +33,7 @@ function ubahLinkGambar(url) {
     }
     if (!fileId) return url;
 
-    return `https://lh3.googleusercontent.com/d/${fileId}=w1000`;
+    return `https://lh3.googleusercontent.com/d/${fileId}=w${lebar || 1000}`;
 }
 
 function renderBeritaCard(d) {
@@ -148,4 +148,136 @@ function muatPengumumanPublik(containerId) {
         .catch(() => {
             container.innerHTML = '<div class="col-12 text-center text-danger">Gagal memuat pengumuman.</div>';
         });
+}
+
+/*=========================================
+GALERI FOTO (dikelola dari Admin > Kelola Galeri)
+Dipakai di: galeri.html, index.html
+=========================================*/
+
+function escapeHtml(teks) {
+    return String(teks === null || teks === undefined ? "" : teks)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function renderGaleriItem(d, denganTombolZoom) {
+    const thumb = ubahLinkGambar(d.foto_url, 800);
+    const penuh = ubahLinkGambar(d.foto_url, 1800);
+    const judul = escapeHtml(d.judul || "Kegiatan Madrasah");
+    const sub = [d.kategori, d.tanggal ? formatTanggal(d.tanggal) : ""].filter(Boolean).map(escapeHtml).join(" \u2022 ");
+    return `
+        <div class="col-lg-4 col-md-6 galeri-dinamis">
+            <div class="gallery-item" data-full="${escapeHtml(penuh)}" data-caption="${judul}">
+                <img src="${escapeHtml(thumb)}" alt="${judul}" loading="lazy"
+                    onerror="this.onerror=null;this.closest('.galeri-dinamis').remove();">
+                <div class="gallery-overlay">
+                    <span>${sub}</span>
+                    <h4>${judul}</h4>
+                    ${denganTombolZoom ? `<a href="${escapeHtml(penuh)}" target="_blank" rel="noopener" class="gallery-btn" aria-label="Lihat foto"><i class="bi bi-search"></i></a>` : ""}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Menambahkan foto dari admin di awal baris galeri.
+// opsi.maks  : batasi jumlah item di baris (item bawaan paling belakang dibuang) - dipakai di beranda
+// opsi.tombolZoom : tampilkan tombol kaca pembesar (gaya beranda)
+function muatGaleriPublik(rowId, opsi) {
+    opsi = opsi || {};
+    const row = document.getElementById(rowId);
+    if (!row) return Promise.resolve();
+    if (CONTENT_SCRIPT_URL.includes("PASTE_URL")) return Promise.resolve();
+
+    return fetch(`${CONTENT_SCRIPT_URL}?action=list_galeri`)
+        .then((res) => res.json())
+        .then((data) => {
+            if (!Array.isArray(data) || !data.length) return;
+            const valid = data.filter((d) => d.foto_url);
+            const items = opsi.maks ? valid.slice(0, opsi.maks) : valid;
+            row.querySelectorAll(".galeri-dinamis").forEach((el) => el.remove());
+            row.insertAdjacentHTML("afterbegin", items.map((d) => renderGaleriItem(d, opsi.tombolZoom)).join(""));
+            if (opsi.maks) {
+                // buang item bawaan berlebih supaya total tetap sesuai batas
+                const semua = row.children;
+                while (semua.length > opsi.maks) row.removeChild(semua[semua.length - 1]);
+            }
+        })
+        .catch(() => { /* gagal memuat: tampilkan foto bawaan saja */ });
+}
+
+// Lightbox sederhana: klik foto untuk memperbesar, panah/ESC di keyboard
+function aktifkanLightbox(rootSelector) {
+    const root = document.querySelector(rootSelector);
+    if (!root || document.getElementById("lightboxGaleri")) return;
+
+    const box = document.createElement("div");
+    box.id = "lightboxGaleri";
+    box.className = "lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Pratinjau foto");
+    box.hidden = true;
+    box.innerHTML = `
+        <button type="button" class="lightbox-btn lightbox-close" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="lightbox-btn lightbox-prev" aria-label="Sebelumnya"><i class="bi bi-chevron-left"></i></button>
+        <figure class="lightbox-fig"><img alt=""><figcaption></figcaption></figure>
+        <button type="button" class="lightbox-btn lightbox-next" aria-label="Berikutnya"><i class="bi bi-chevron-right"></i></button>`;
+    document.body.appendChild(box);
+
+    const img = box.querySelector("img");
+    const cap = box.querySelector("figcaption");
+    let daftar = [];
+    let idx = 0;
+
+    function item(el) {
+        const im = el.querySelector("img");
+        return {
+            src: el.dataset.full || (im && im.currentSrc) || (im && im.src) || "",
+            caption: el.dataset.caption || (el.querySelector("h4") ? el.querySelector("h4").textContent : ""),
+        };
+    }
+    function tampil(i) {
+        idx = (i + daftar.length) % daftar.length;
+        const d = item(daftar[idx]);
+        img.src = d.src;
+        img.alt = d.caption;
+        cap.textContent = d.caption;
+        const satu = daftar.length < 2;
+        box.querySelector(".lightbox-prev").style.display = satu ? "none" : "";
+        box.querySelector(".lightbox-next").style.display = satu ? "none" : "";
+    }
+    function buka(el) {
+        daftar = Array.from(root.querySelectorAll(".gallery-item"));
+        tampil(daftar.indexOf(el));
+        box.hidden = false;
+        document.documentElement.style.overflow = "hidden";
+        box.querySelector(".lightbox-close").focus();
+    }
+    function tutup() {
+        box.hidden = true;
+        img.removeAttribute("src");
+        document.documentElement.style.overflow = "";
+    }
+
+    root.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return; // tombol tautan tetap berfungsi
+        const el = e.target.closest(".gallery-item");
+        if (el) buka(el);
+    });
+    box.addEventListener("click", (e) => {
+        if (e.target === box || e.target.closest(".lightbox-close")) tutup();
+        else if (e.target.closest(".lightbox-prev")) tampil(idx - 1);
+        else if (e.target.closest(".lightbox-next")) tampil(idx + 1);
+    });
+    document.addEventListener("keydown", (e) => {
+        if (box.hidden) return;
+        if (e.key === "Escape") tutup();
+        if (e.key === "ArrowLeft") tampil(idx - 1);
+        if (e.key === "ArrowRight") tampil(idx + 1);
+    });
 }

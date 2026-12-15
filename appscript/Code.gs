@@ -312,6 +312,89 @@ function adminKeyValid(body) {
   return String(body.kunci || "") === kunci;
 }
 
+/* ============ GALERI FOTO ============
+Sheet "Galeri": id, tanggal, judul, kategori, foto_url
+Foto diunggah ke folder Drive "Foto Galeri Website".
+Aksi tulis (add/update/delete) memakai pemeriksaan ADMIN_KEY yang sama
+dengan Pengaturan Website.
+*/
+var GALERI_HEADERS = ["id", "tanggal", "judul", "kategori", "foto_url"];
+var GALERI_FOLDER = "Foto Galeri Website";
+
+function addGaleri(body) {
+  if (!adminKeyValid(body)) {
+    return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  }
+  var sh = sheet("Galeri");
+  ensureColumns(sh, GALERI_HEADERS);
+  var fotoUrl = String(body.foto_url || "").trim();
+  if (body.foto_base64) {
+    if (!/^image\//i.test(String(body.foto_mime || ""))) {
+      return jsonOutput({ result: "error", message: "File harus berupa gambar." });
+    }
+    if (String(body.foto_base64).length > 9 * 1024 * 1024) {
+      return jsonOutput({ result: "error", message: "Ukuran foto terlalu besar." });
+    }
+    fotoUrl = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+    if (!fotoUrl) {
+      return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+    }
+  }
+  if (!fotoUrl) {
+    return jsonOutput({ result: "error", message: "Foto belum dipilih." });
+  }
+  var id = Utilities.getUuid();
+  sh.appendRow([
+    id,
+    body.tanggal || new Date(),
+    String(body.judul || "").substring(0, 150),
+    String(body.kategori || "").substring(0, 60),
+    fotoUrl
+  ]);
+  return jsonOutput({ result: "success", id: id, foto_url: fotoUrl });
+}
+
+function updateGaleri(body) {
+  if (!adminKeyValid(body)) {
+    return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  }
+  var sh = sheet("Galeri");
+  var headers = ensureColumns(sh, GALERI_HEADERS);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
+  ["tanggal", "judul", "kategori"].forEach(function (k) {
+    if (k in body) {
+      var nilai = k === "tanggal" ? body[k] : String(body[k]).substring(0, k === "judul" ? 150 : 60);
+      sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai);
+    }
+  });
+  return jsonOutput({ result: "success" });
+}
+
+function deleteGaleri(body) {
+  if (!adminKeyValid(body)) {
+    return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  }
+  var sh = sheet("Galeri");
+  var headers = ensureColumns(sh, GALERI_HEADERS);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
+  var url = String(sh.getRange(row, headers.indexOf("foto_url") + 1).getValue() || "");
+  sh.deleteRow(row);
+  // buang file dari Drive hanya jika memang file unggahan galeri (bukan tautan luar)
+  try {
+    var fileId = ekstrakDriveFileId(url);
+    if (fileId) {
+      var file = DriveApp.getFileById(fileId);
+      var parents = file.getParents();
+      while (parents.hasNext()) {
+        if (parents.next().getName() === GALERI_FOLDER) { file.setTrashed(true); break; }
+      }
+    }
+  } catch (err) { /* file sudah tidak ada: abaikan */ }
+  return jsonOutput({ result: "success" });
+}
+
 /* ================= doGet: untuk membaca data (publik & admin) ================= */
 function doGet(e) {
   var action = e.parameter.action || "";
@@ -341,6 +424,11 @@ function doGet(e) {
   }
   if (action === "get_pengaturan") {
     return jsonOutput(getPengaturanLengkap());
+  }
+  if (action === "list_galeri") {
+    var sg = sheet("Galeri");
+    ensureColumns(sg, GALERI_HEADERS);
+    return jsonOutput(sheetToObjects(sg).reverse());
   }
   if (action === "get_web_settings") {
     return jsonOutput(getWebSettings());
@@ -405,6 +493,15 @@ function doPost(e) {
   }
   if (action === "update_pengaturan") {
     return jsonOutput({ result: "success", data: setPengaturan(body) });
+  }
+  if (action === "add_galeri") {
+    return addGaleri(body);
+  }
+  if (action === "update_galeri") {
+    return updateGaleri(body);
+  }
+  if (action === "delete_galeri") {
+    return deleteGaleri(body);
   }
   if (action === "update_web_settings") {
     if (!adminKeyValid(body)) {

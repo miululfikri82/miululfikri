@@ -955,3 +955,298 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("wsStatusSimpan").innerHTML = '<span class="text-muted">Nilai bawaan dimuat ke form. Klik Simpan Pengaturan untuk menerapkannya.</span>';
     });
 });
+
+
+/* ============ GALERI FOTO ============ */
+const GALERI_MAKS_FILE = 30;
+const GALERI_MAKS_SISI = 1600; // piksel sisi terpanjang setelah dikecilkan
+let galeriAntrian = []; // { id, file, url (pratinjau), status }
+let galeriData = [];
+let galeriSudahDimuat = false;
+let galeriSedangUnggah = false;
+
+function galeriEsc(t) {
+    return String(t === null || t === undefined ? "" : t)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function galeriUrlGambar(url, lebar) {
+    if (!url) return "";
+    const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    return m && String(url).includes("drive.google.com") ? `https://lh3.googleusercontent.com/d/${m[1]}=w${lebar}` : url;
+}
+
+function galeriTanggalInput(v) {
+    if (!v) return "";
+    const d = new Date(v);
+    if (isNaN(d)) return "";
+    const z = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+function galeriTanggalTampil(v) {
+    const d = new Date(v);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// Kecilkan foto di browser lalu kembalikan { base64, mime, nama }
+function galeriKecilkan(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            let { naturalWidth: w, naturalHeight: h } = img;
+            if (!w || !h) { URL.revokeObjectURL(url); reject(new Error("Gambar tidak terbaca")); return; }
+            const skala = Math.min(1, GALERI_MAKS_SISI / Math.max(w, h));
+            w = Math.round(w * skala);
+            h = Math.round(h * skala);
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#fff"; // PNG transparan -> latar putih
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            URL.revokeObjectURL(url);
+            canvas.toBlob((blob) => {
+                if (!blob) { reject(new Error("Gagal memproses gambar")); return; }
+                const r = new FileReader();
+                r.onload = () => resolve({
+                    base64: String(r.result).split(",")[1] || "",
+                    mime: "image/jpeg",
+                    nama: file.name.replace(/\.[^.]+$/, "") + ".jpg",
+                });
+                r.onerror = () => reject(new Error("Gagal membaca gambar"));
+                r.readAsDataURL(blob);
+            }, "image/jpeg", 0.82);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Format tidak didukung browser (mis. HEIC)")); };
+        img.src = url;
+    });
+}
+
+function galeriRenderAntrian() {
+    const box = document.getElementById("galeriPreview");
+    if (!box) return;
+    const label = { wait: "", proses: "Mengunggah...", ok: "Berhasil", err: "Gagal" };
+    box.innerHTML = galeriAntrian.map((it) => `
+        <div class="gp-item" title="${galeriEsc(it.file.name)}">
+            <img src="${it.url}" alt="">
+            ${galeriSedangUnggah ? "" : `<button type="button" class="gp-x" data-gp-hapus="${it.id}" aria-label="Hapus dari daftar">&times;</button>`}
+            ${it.status !== "wait" ? `<div class="gp-state">${label[it.status]}</div>` : ""}
+        </div>`).join("");
+}
+
+function galeriTambahFile(fileList) {
+    const status = document.getElementById("galeriStatus");
+    let ditolak = 0;
+    Array.from(fileList).forEach((f) => {
+        if (!/^image\//i.test(f.type) || f.size > 25 * 1024 * 1024 || galeriAntrian.length >= GALERI_MAKS_FILE) {
+            ditolak++;
+            return;
+        }
+        galeriAntrian.push({ id: "g" + Date.now() + Math.random().toString(36).slice(2, 7), file: f, url: URL.createObjectURL(f), status: "wait" });
+    });
+    status.innerHTML = ditolak
+        ? `<span class="text-warning-emphasis">${ditolak} file dilewati (bukan gambar, lebih dari 25 MB, atau melebihi ${GALERI_MAKS_FILE} foto).</span>`
+        : "";
+    galeriRenderAntrian();
+}
+
+function galeriBersihkanAntrian() {
+    galeriAntrian.forEach((it) => URL.revokeObjectURL(it.url));
+    galeriAntrian = [];
+    galeriRenderAntrian();
+}
+
+async function galeriUnggah(form) {
+    const status = document.getElementById("galeriStatus");
+    const btn = document.getElementById("galeriUploadBtn");
+    const wrap = document.getElementById("galeriProgressWrap");
+    const bar = document.getElementById("galeriProgress");
+    if (!galeriAntrian.length) {
+        status.innerHTML = '<span class="text-danger">Pilih minimal satu foto.</span>';
+        return;
+    }
+    const data = new FormData(form);
+    const total = galeriAntrian.length;
+    let berhasil = 0;
+    galeriSedangUnggah = true;
+    btn.disabled = true;
+    wrap.style.display = "";
+    bar.style.width = "0%";
+
+    for (let i = 0; i < galeriAntrian.length; i++) {
+        const it = galeriAntrian[i];
+        if (it.status === "ok") { berhasil++; continue; }
+        it.status = "proses";
+        galeriRenderAntrian();
+        status.innerHTML = `<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Mengunggah ${i + 1} dari ${total}...</span>`;
+        try {
+            const k = await galeriKecilkan(it.file);
+            const res = await postAction({
+                action: "add_galeri",
+                kunci: ADMIN_PASSWORD,
+                tanggal: data.get("tanggal"),
+                judul: data.get("judul"),
+                kategori: data.get("kategori"),
+                foto_base64: k.base64,
+                foto_mime: k.mime,
+                foto_nama: k.nama,
+            });
+            if (!res || res.result !== "success") throw new Error((res && res.message) || "Ditolak server");
+            it.status = "ok";
+            berhasil++;
+        } catch (err) {
+            it.status = "err";
+            it.pesan = err.message;
+        }
+        bar.style.width = Math.round(((i + 1) / total) * 100) + "%";
+        galeriRenderAntrian();
+    }
+
+    galeriSedangUnggah = false;
+    btn.disabled = false;
+    const gagal = galeriAntrian.filter((it) => it.status === "err");
+    if (!gagal.length) {
+        status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${berhasil} foto berhasil diunggah.</span>`;
+        galeriBersihkanAntrian();
+        document.getElementById("galeriFiles").value = "";
+    } else {
+        // buang yang sukses dari daftar, sisakan yang gagal supaya bisa dicoba lagi
+        galeriAntrian.filter((it) => it.status === "ok").forEach((it) => URL.revokeObjectURL(it.url));
+        galeriAntrian = gagal.map((it) => Object.assign(it, { status: "wait" }));
+        galeriRenderAntrian();
+        status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle-fill"></i> ${berhasil} berhasil, ${gagal.length} gagal (${galeriEsc(gagal[0].pesan || "")}). Foto yang gagal masih ada di daftar; klik Unggah Foto untuk mencoba lagi.</span>`;
+    }
+    setTimeout(() => { wrap.style.display = "none"; }, 800);
+    if (berhasil) muatGaleri();
+}
+
+function galeriRenderList() {
+    const list = document.getElementById("galeriList");
+    const jumlah = document.getElementById("galeriJumlah");
+    const q = (document.getElementById("galeriCari").value || "").trim().toLowerCase();
+    const tampil = galeriData.filter((d) => !q || String(d.judul || "").toLowerCase().includes(q) || String(d.kategori || "").toLowerCase().includes(q));
+    jumlah.style.display = galeriData.length ? "" : "none";
+    jumlah.textContent = galeriData.length;
+    list.className = tampil.length ? "galeri-admin-grid" : "text-muted";
+    if (!tampil.length) {
+        list.innerHTML = galeriData.length ? "Tidak ada foto yang cocok." : "Belum ada foto yang diunggah.";
+        return;
+    }
+    list.innerHTML = tampil.map((d) => `
+        <div class="ga-card">
+            <img src="${galeriEsc(galeriUrlGambar(d.foto_url, 400))}" alt="${galeriEsc(d.judul)}" loading="lazy" onerror="this.style.opacity=.3">
+            <div class="ga-body">
+                <div class="ga-title" title="${galeriEsc(d.judul)}">${galeriEsc(d.judul) || "<em>(tanpa judul)</em>"}</div>
+                <div class="text-muted">${galeriEsc(d.kategori)}${d.kategori && d.tanggal ? " &bull; " : ""}${galeriEsc(galeriTanggalTampil(d.tanggal))}</div>
+                <div class="d-flex gap-1 mt-2">
+                    <button class="btn btn-sm btn-outline-success flex-grow-1" data-ga-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i> Ubah</button>
+                    <button class="btn btn-sm btn-outline-danger" data-ga-hapus="${galeriEsc(d.id)}" aria-label="Hapus foto"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+        </div>`).join("");
+}
+
+function muatGaleri() {
+    const list = document.getElementById("galeriList");
+    list.className = "text-muted";
+    list.textContent = "Memuat data...";
+    fetch(`${GOOGLE_SCRIPT_URL}?action=list_galeri`)
+        .then((res) => {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+        })
+        .then((data) => {
+            if (!Array.isArray(data)) throw new Error((data && data.message) || "Respons tidak dikenali. Pastikan Code.gs terbaru sudah di-deploy ulang.");
+            galeriData = data;
+            galeriSudahDimuat = true;
+            galeriRenderList();
+        })
+        .catch((err) => {
+            list.className = "text-danger";
+            list.textContent = "Gagal memuat galeri: " + err.message;
+        });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const tab = document.getElementById("tabGaleri");
+    if (!tab) return;
+
+    const tgl = tab.querySelector('input[name="tanggal"]');
+    if (tgl && !tgl.value) tgl.value = galeriTanggalInput(new Date());
+
+    document.querySelector('#adminTabs [data-tab="tabGaleri"]')?.addEventListener("click", () => {
+        if (!galeriSudahDimuat) muatGaleri();
+    });
+    document.getElementById("galeriMuatUlang")?.addEventListener("click", muatGaleri);
+    document.getElementById("galeriCari")?.addEventListener("input", galeriRenderList);
+    document.getElementById("galeriFiles")?.addEventListener("change", function () {
+        galeriTambahFile(this.files);
+        this.value = ""; // supaya foto yang sama bisa dipilih lagi setelah dihapus dari daftar
+    });
+    document.getElementById("galeriPreview")?.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-gp-hapus]");
+        if (!b || galeriSedangUnggah) return;
+        const it = galeriAntrian.find((x) => x.id === b.dataset.gpHapus);
+        if (it) URL.revokeObjectURL(it.url);
+        galeriAntrian = galeriAntrian.filter((x) => x.id !== b.dataset.gpHapus);
+        galeriRenderAntrian();
+    });
+    document.getElementById("formGaleri")?.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!galeriSedangUnggah) galeriUnggah(this);
+    });
+
+    // ubah & hapus
+    const modalEl = document.getElementById("galeriEditModal");
+    const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+    document.getElementById("galeriList")?.addEventListener("click", (e) => {
+        const ed = e.target.closest("[data-ga-edit]");
+        const hp = e.target.closest("[data-ga-hapus]");
+        if (ed) {
+            const d = galeriData.find((x) => String(x.id) === ed.dataset.gaEdit);
+            if (!d) return;
+            document.getElementById("galeriEditId").value = d.id;
+            document.getElementById("galeriEditJudul").value = d.judul || "";
+            document.getElementById("galeriEditKategori").value = d.kategori || "";
+            document.getElementById("galeriEditTanggal").value = galeriTanggalInput(d.tanggal);
+            document.getElementById("galeriEditThumb").src = galeriUrlGambar(d.foto_url, 400);
+            document.getElementById("galeriEditStatus").textContent = "";
+            modal.show();
+        } else if (hp) {
+            if (!confirm("Hapus foto ini dari galeri? File di Google Drive juga akan dibuang ke tempat sampah.")) return;
+            hp.disabled = true;
+            postAction({ action: "delete_galeri", kunci: ADMIN_PASSWORD, id: hp.dataset.gaHapus })
+                .then((res) => {
+                    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menghapus");
+                    muatGaleri();
+                })
+                .catch((err) => { alert(err.message); hp.disabled = false; });
+        }
+    });
+    document.getElementById("galeriEditSimpan")?.addEventListener("click", function () {
+        const st = document.getElementById("galeriEditStatus");
+        const judul = document.getElementById("galeriEditJudul").value.trim();
+        if (!judul) { st.innerHTML = '<span class="text-danger">Judul tidak boleh kosong.</span>'; return; }
+        this.disabled = true;
+        postAction({
+            action: "update_galeri",
+            kunci: ADMIN_PASSWORD,
+            id: document.getElementById("galeriEditId").value,
+            judul,
+            kategori: document.getElementById("galeriEditKategori").value.trim(),
+            tanggal: document.getElementById("galeriEditTanggal").value,
+        })
+            .then((res) => {
+                if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan");
+                modal.hide();
+                muatGaleri();
+            })
+            .catch((err) => { st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`; })
+            .finally(() => { this.disabled = false; });
+    });
+});

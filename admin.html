@@ -31,6 +31,87 @@
             max-width: 100%;
         }
 
+        .galeri-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+            gap: 8px;
+        }
+
+        .galeri-preview .gp-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, .06);
+        }
+
+        .galeri-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .galeri-preview .gp-x {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 22px;
+            height: 22px;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .65);
+            color: #fff;
+            font-size: 13px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .galeri-preview .gp-state {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            font-size: 11px;
+            text-align: center;
+            color: #fff;
+            background: rgba(0, 0, 0, .55);
+            padding: 1px 0;
+        }
+
+        .galeri-admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .galeri-admin-grid .ga-card {
+            border: 1px solid rgba(0, 0, 0, .1);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        .galeri-admin-grid .ga-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            display: block;
+            background: rgba(0, 0, 0, .06);
+        }
+
+        .galeri-admin-grid .ga-body {
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        .galeri-admin-grid .ga-title {
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         .ws-savebar {
             position: sticky;
             bottom: 0;
@@ -87,6 +168,7 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabBerita">Kelola Berita</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPengumuman">Kelola Pengumuman</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPengaturan">Pengaturan Pendaftaran</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabGaleri">Kelola Galeri</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
         </ul>
 
@@ -377,6 +459,101 @@
                             class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
                 </div>
                 <div id="persyaratanList" class="text-muted">Memuat data...</div>
+            </div>
+        </div>
+
+        <!-- ===== TAB: KELOLA GALERI ===== -->
+        <div id="tabGaleri" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4">
+                <h5 class="fw-bold mb-1">Tambah Foto Galeri</h5>
+                <p class="text-muted small mb-3">Pilih satu atau banyak foto sekaligus. Foto otomatis dikecilkan agar
+                    halaman galeri tetap cepat dan disimpan di Google Drive.</p>
+                <form id="formGaleri">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Tanggal kegiatan</label>
+                            <input type="date" name="tanggal" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kategori</label>
+                            <input type="text" name="kategori" class="form-control" list="galeriKategoriList"
+                                maxlength="60" placeholder="Pilih atau ketik sendiri">
+                            <datalist id="galeriKategoriList">
+                                <option value="Kegiatan Harian"></option>
+                                <option value="Kegiatan Mingguan"></option>
+                                <option value="Ekstrakurikuler"></option>
+                                <option value="Perlombaan"></option>
+                                <option value="Acara Madrasah"></option>
+                                <option value="Keagamaan"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Judul / keterangan</label>
+                            <input type="text" name="judul" class="form-control" maxlength="150"
+                                placeholder="Contoh: Lomba Pramuka" required>
+                            <div class="form-text">Berlaku untuk semua foto yang dipilih; bisa diubah satu per satu
+                                setelah diunggah.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Foto</label>
+                            <input type="file" id="galeriFiles" class="form-control" accept="image/*" multiple>
+                            <div class="form-text">Format JPG, PNG, atau WebP. Maksimal 30 foto sekali unggah.</div>
+                            <div id="galeriPreview" class="galeri-preview mt-2"></div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                        <button type="submit" class="btn btn-success" id="galeriUploadBtn"><i
+                                class="bi bi-cloud-arrow-up"></i> Unggah Foto</button>
+                        <span id="galeriStatus" class="small"></span>
+                    </div>
+                    <div class="progress mt-3" id="galeriProgressWrap" style="display:none;height:8px;">
+                        <div class="progress-bar bg-success" id="galeriProgress" style="width:0%"></div>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Foto Galeri <span class="badge bg-success" id="galeriJumlah"
+                            style="display:none;"></span></h5>
+                    <div class="d-flex gap-2">
+                        <input type="search" id="galeriCari" class="form-control form-control-sm"
+                            placeholder="Cari judul / kategori" style="width:200px;">
+                        <button class="btn btn-sm btn-outline-success" type="button" id="galeriMuatUlang"><i
+                                class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                    </div>
+                </div>
+                <p class="small text-muted">Foto bawaan yang tertulis langsung di halaman (6 foto awal) tidak muncul di
+                    sini. Foto yang Anda unggah tampil lebih dulu di halaman Galeri.</p>
+                <div id="galeriList" class="galeri-admin-grid text-muted">Memuat data...</div>
+            </div>
+        </div>
+
+        <!-- Modal edit foto galeri -->
+        <div class="modal fade" id="galeriEditModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Ubah Keterangan Foto</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <img id="galeriEditThumb" alt="" class="img-fluid rounded mb-3"
+                            style="max-height:180px;object-fit:cover;">
+                        <input type="hidden" id="galeriEditId">
+                        <div class="mb-3"><label class="form-label">Judul</label><input type="text" id="galeriEditJudul"
+                                class="form-control" maxlength="150"></div>
+                        <div class="mb-3"><label class="form-label">Kategori</label><input type="text"
+                                id="galeriEditKategori" class="form-control" list="galeriKategoriList" maxlength="60">
+                        </div>
+                        <div class="mb-0"><label class="form-label">Tanggal</label><input type="date"
+                                id="galeriEditTanggal" class="form-control"></div>
+                        <div id="galeriEditStatus" class="small mt-2"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-success" id="galeriEditSimpan">Simpan</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -801,7 +978,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/admin.js?v=20261213"></script>
+    <script src="js/admin.js?v=20261215"></script>
 
 </body>
 
