@@ -55,6 +55,8 @@
 
     --primary: #198754;
 
+    --primary-dark: #0B5D3B;
+
     --bg: #ffffff;
 
     --section-bg: #f8f9fa;
@@ -239,7 +241,7 @@ small {
 
     background: #fff;
 
-    color: #0B5D3B;
+    color: var(--primary-dark);
 
     display: flex;
 
@@ -327,7 +329,7 @@ small {
 
     height: 90px;
 
-    background: #198754;
+    background: var(--primary);
 
     border-radius: 50%;
 
@@ -405,7 +407,7 @@ small {
 
     margin-top: 20px;
 
-    background: #198754;
+    background: var(--primary);
 
     color: #fff;
 
@@ -455,7 +457,7 @@ small {
 
     height: 70px;
 
-    background: #198754;
+    background: var(--primary);
 
     border-radius: 50%;
 
@@ -505,7 +507,7 @@ small {
 
     margin-right: 15px;
 
-    border: 4px solid #198754;
+    border: 4px solid var(--primary);
 
 }
 
@@ -541,7 +543,7 @@ small {
 
 .swiper-pagination-bullet-active {
 
-    background: #198754;
+    background: var(--primary);
 
 }
 
@@ -591,7 +593,7 @@ small {
 
     border-radius: 50%;
 
-    background: #198754;
+    background: var(--primary);
 
     color: white;
 
@@ -653,7 +655,7 @@ small {
 
 .footer {
 
-    background: #0B5D3B;
+    background: var(--primary-dark);
 
     color: white;
 
@@ -821,7 +823,7 @@ small {
 
     background: #ffffff;
 
-    color: #198754;
+    color: var(--primary);
 
     padding: 10px 16px;
 
@@ -949,7 +951,7 @@ small {
 
     border-radius: 50%;
 
-    background: linear-gradient(135deg, #198754, #0B5D3B);
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
 
     color: #fff;
 
@@ -1051,7 +1053,7 @@ THEME TOGGLE
 
     border-radius: 50%;
 
-    background: #198754;
+    background: var(--primary);
 
     color: white;
 
@@ -1149,7 +1151,7 @@ img {
 
 /* ---------- Topbar ---------- */
 .topbar {
-    background: linear-gradient(90deg, #0B5D3B, #198754);
+    background: linear-gradient(90deg, var(--primary-dark), var(--primary));
     color: #fff;
     font-size: 13px;
     padding: 8px 0;
@@ -1284,7 +1286,7 @@ img {
 .hero h1 {
     font-weight: 800;
     font-size: clamp(2.2rem, 5vw, 3.6rem);
-    color: #0B5D3B;
+    color: var(--primary-dark);
     margin-bottom: .25rem;
 }
 

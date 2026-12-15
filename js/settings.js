@@ -13,7 +13,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
     "use strict";
 
     // Harus sama dengan URL Web App di js/content.js
-    var SETTINGS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx6A_JrDbsjofxgEB6TQUfV0L5FPcpmV9YYs0JCzgRlkaYaeFXGFna40VSHIxuwdLp13g/exec";
+    var SETTINGS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjedZtAtzXnoxqAQ7y4KY8gKa5BjH3cfPMa_otQajEE02gKADm0poUIvA3R1Wol86sXw/exec";
     var CACHE_KEY = "web_settings_v1";
 
     function ambilCache() {
@@ -59,7 +59,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
         var gelap = gelapkan(rgb, 0.72);
         var lebihGelap = gelapkan(rgb, 0.6);
         var css = [
-            ":root{--primary:" + hex + ";--bs-success:" + hex + ";--bs-success-rgb:" + rgb.join(",") + ";}",
+            ":root{--primary:" + hex + ";--primary-dark:" + lebihGelap + ";--bs-success:" + hex + ";--bs-success-rgb:" + rgb.join(",") + ";}",
             ".btn-success{--bs-btn-bg:" + hex + ";--bs-btn-border-color:" + hex + ";--bs-btn-hover-bg:" + gelap + ";--bs-btn-hover-border-color:" + gelap + ";--bs-btn-active-bg:" + gelap + ";--bs-btn-active-border-color:" + gelap + ";--bs-btn-disabled-bg:" + hex + ";--bs-btn-disabled-border-color:" + hex + ";}",
             ".btn-outline-success{--bs-btn-color:" + hex + ";--bs-btn-border-color:" + hex + ";--bs-btn-hover-bg:" + hex + ";--bs-btn-hover-border-color:" + hex + ";--bs-btn-active-bg:" + hex + ";--bs-btn-active-border-color:" + hex + ";}",
             ".text-success{color:" + hex + " !important;}",
@@ -115,7 +115,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
             if (k in s) el.style.display = ada(s[k]) ? "" : "none";
         });
         // kartu kontak di beranda & halaman kontak (alamat, email, jam)
-        var peta = { "Alamat": s.alamat, "Email": s.email, "Jam Operasional": s.jam_operasional };
+        var peta = { "Alamat": s.alamat, "Telepon": s.telepon, "Email": s.email, "Jam Operasional": s.jam_operasional };
         document.querySelectorAll(".contact-item").forEach(function (item) {
             var h = item.querySelector("h6");
             var p = item.querySelector("p");
@@ -191,6 +191,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
         if (!Array.isArray(sembunyi) || !sembunyi.length) return;
 
         var halamanIni = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+        if (halamanIni.indexOf(".") === -1) halamanIni += ".html";
         sembunyi.forEach(function (file) {
             document.querySelectorAll('.navbar a[href="' + file + '"], .footer a[href="' + file + '"]').forEach(function (a) {
                 var li = a.closest("li");
@@ -292,12 +293,15 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
 
     // ---------- Beranda: statistik ----------
     function terapkanStatistik(s) {
-        var kunci = ["stat_siswa", "stat_guru", "stat_kelas", "stat_prestasi"];
-        var angka = document.querySelectorAll(".counter-number");
-        if (!angka.length) return;
-        angka.forEach(function (el, i) {
-            var v = s[kunci[i]];
-            if (ada(v) && !isNaN(parseInt(v, 10))) el.setAttribute("data-target", parseInt(v, 10));
+        // Hanya elemen yang diberi data-stat="siswa|guru|kelas|prestasi" (beranda).
+        // Counter di halaman lain (mis. Kesiswaan) punya arti sendiri dan tidak disentuh.
+        document.querySelectorAll(".counter-number[data-stat]").forEach(function (el) {
+            var v = s["stat_" + el.getAttribute("data-stat")];
+            if (!ada(v) || isNaN(parseInt(v, 10))) return;
+            var angka = parseInt(v, 10);
+            el.setAttribute("data-target", angka);
+            // bila animasi sudah selesai sebelum data server tiba, perbarui angkanya langsung
+            if (el.getAttribute("data-selesai") === "1") el.textContent = angka;
         });
     }
 

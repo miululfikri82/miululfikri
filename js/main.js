@@ -49,6 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
 
                 el.textContent = target;
+                el.setAttribute("data-selesai", "1");
 
             }
 

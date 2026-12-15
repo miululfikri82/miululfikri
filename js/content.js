@@ -185,7 +185,8 @@ function renderGaleriItem(d, denganTombolZoom) {
 }
 
 // Menambahkan foto dari admin di awal baris galeri.
-// opsi.maks  : batasi jumlah item di baris (item bawaan paling belakang dibuang) - dipakai di beranda
+// Foto bawaan yang sudah tertanam di HTML TIDAK dihapus; foto dari admin ditaruh di depannya.
+// opsi.maks  : batasi jumlah foto dari admin yang ditambahkan (dipakai di beranda)
 // opsi.tombolZoom : tampilkan tombol kaca pembesar (gaya beranda)
 function muatGaleriPublik(rowId, opsi) {
     opsi = opsi || {};
@@ -201,11 +202,6 @@ function muatGaleriPublik(rowId, opsi) {
             const items = opsi.maks ? valid.slice(0, opsi.maks) : valid;
             row.querySelectorAll(".galeri-dinamis").forEach((el) => el.remove());
             row.insertAdjacentHTML("afterbegin", items.map((d) => renderGaleriItem(d, opsi.tombolZoom)).join(""));
-            if (opsi.maks) {
-                // buang item bawaan berlebih supaya total tetap sesuai batas
-                const semua = row.children;
-                while (semua.length > opsi.maks) row.removeChild(semua[semua.length - 1]);
-            }
         })
         .catch(() => { /* gagal memuat: tampilkan foto bawaan saja */ });
 }
@@ -285,7 +281,7 @@ function aktifkanLightbox(rootSelector) {
 /*=========================================
 PRESTASI (dikelola dari Admin > Kelola Prestasi)
 Dipakai di: index.html (kartu), ekstrakulikuler.html (daftar ringkas)
-Jika sheet kosong / gagal dimuat, isi bawaan di HTML tetap tampil.
+Prestasi bawaan yang sudah tertanam di HTML tetap tampil; prestasi dari admin ditaruh di depannya.
 =========================================*/
 
 function ikonPrestasi(v) {
@@ -294,7 +290,7 @@ function ikonPrestasi(v) {
 
 function renderPrestasiCard(d) {
     return `
-        <div class="col-lg-4 col-md-6">
+        <div class="col-lg-4 col-md-6 prestasi-dinamis">
             <div class="prestasi-card">
                 <div class="prestasi-badge">${escapeHtml(d.peringkat)}</div>
                 ${d.foto_url
@@ -309,7 +305,7 @@ function renderPrestasiCard(d) {
 
 function renderPrestasiItem(d) {
     return `
-        <div class="col-md-4">
+        <div class="col-md-4 prestasi-dinamis">
             <div class="prestasi-item">
                 <div class="prestasi-top">
                     <div class="trophy"><i class="bi bi-${ikonPrestasi(d.ikon)}"></i></div>
@@ -321,7 +317,7 @@ function renderPrestasiItem(d) {
         </div>`;
 }
 
-// opsi.maks : batasi jumlah ; opsi.gaya : "kartu" (default) atau "ringkas"
+// opsi.maks : batasi jumlah prestasi dari admin ; opsi.gaya : "kartu" (default) atau "ringkas"
 function muatPrestasiPublik(containerId, opsi) {
     opsi = opsi || {};
     const el = document.getElementById(containerId);
@@ -331,7 +327,8 @@ function muatPrestasiPublik(containerId, opsi) {
         .then((data) => {
             if (!Array.isArray(data) || !data.length) return;
             const items = opsi.maks ? data.slice(0, opsi.maks) : data;
-            el.innerHTML = items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join("");
+            el.querySelectorAll(".prestasi-dinamis").forEach((x) => x.remove());
+            el.insertAdjacentHTML("afterbegin", items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join(""));
         })
         .catch(() => { /* gagal memuat: pakai isi bawaan */ });
 }
