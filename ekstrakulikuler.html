@@ -381,7 +381,7 @@
                 <p class="lead mb-4">Buah dari latihan rutin setiap hari Sabtu, membawa nama sekolah harum di
                     berbagai ajang.</p>
 
-                <div class="row g-3">
+                <div class="row g-3" id="prestasiEkskulRow">
                     <div class="col-md-4">
                         <div class="prestasi-item">
                             <div class="prestasi-top">
@@ -509,6 +509,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/settings.js?v=1"></script>
     <script src="js/main.js"></script>
+    <script src="js/content.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => muatPrestasiPublik("prestasiEkskulRow", { maks: 9, gaya: "ringkas" }));
+    </script>
 
 </body>
 

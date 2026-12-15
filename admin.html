@@ -169,6 +169,7 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabPengumuman">Kelola Pengumuman</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPengaturan">Pengaturan Pendaftaran</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGaleri">Kelola Galeri</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabPrestasi">Kelola Prestasi</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
         </ul>
 
@@ -553,6 +554,110 @@
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                         <button type="button" class="btn btn-success" id="galeriEditSimpan">Simpan</button>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TAB: KELOLA PRESTASI ===== -->
+        <div id="tabPrestasi" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4">
+                <h5 class="fw-bold mb-1" id="prestasiJudulForm">Tambah Prestasi</h5>
+                <p class="text-muted small mb-3">Prestasi yang diisi di sini tampil otomatis di Beranda (6 terbaru) dan
+                    halaman Ekstrakurikuler. Diurutkan dari tahun terbaru.</p>
+                <form id="formPrestasi">
+                    <input type="hidden" id="prestasiId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nama lomba / kegiatan</label>
+                            <input type="text" id="prestasiJudul" class="form-control" maxlength="150"
+                                placeholder="Contoh: LKBB Merpati Season 3" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Peringkat / gelar</label>
+                            <input type="text" id="prestasiPeringkat" class="form-control" maxlength="40"
+                                placeholder="Contoh: Juara 1" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Tahun</label>
+                            <input type="number" id="prestasiTahun" class="form-control" min="2000" max="2100"
+                                placeholder="2026">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kategori / ekstrakurikuler</label>
+                            <input type="text" id="prestasiKategori" class="form-control" list="prestasiKatList"
+                                maxlength="60" placeholder="Pilih atau ketik sendiri">
+                            <datalist id="prestasiKatList">
+                                <option value="Paskibra"></option>
+                                <option value="Pramuka"></option>
+                                <option value="Futsal"></option>
+                                <option value="Taekwondo"></option>
+                                <option value="Tahfidz"></option>
+                                <option value="Vokal"></option>
+                                <option value="Akademik"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Ikon</label>
+                            <select id="prestasiIkon" class="form-select">
+                                <option value="trophy-fill">Piala</option>
+                                <option value="award-fill">Medali</option>
+                                <option value="star-fill">Bintang</option>
+                                <option value="flag-fill">Bendera</option>
+                                <option value="mic-fill">Mikrofon</option>
+                                <option value="book-fill">Buku</option>
+                                <option value="music-note-beamed">Musik</option>
+                                <option value="people-fill">Tim</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Foto (opsional)</label>
+                            <input type="file" id="prestasiFoto" class="form-control" accept="image/*">
+                            <div class="form-text" id="prestasiFotoInfo">Foto piala / dokumentasi lomba. Otomatis
+                                dikecilkan
+                                dan disimpan di Google Drive. Saat mengubah, kosongkan jika foto tidak diganti.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Keterangan (opsional)</label>
+                            <textarea id="prestasiDeskripsi" class="form-control" rows="2" maxlength="400"
+                                placeholder="Contoh: Tingkat SD/sederajat se-Jabodetabek"></textarea>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <button type="submit" class="btn btn-success" id="prestasiSimpan"><i
+                                class="bi bi-check-circle"></i> Simpan</button>
+                        <button type="button" class="btn btn-outline-secondary" id="prestasiBatal"
+                            style="display:none;">Batal ubah</button>
+                        <span id="prestasiStatus" class="small"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Daftar Prestasi <span class="badge bg-success" id="prestasiJumlah"
+                            style="display:none;"></span></h5>
+                    <button class="btn btn-sm btn-outline-success" type="button" id="prestasiMuatUlang"><i
+                            class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                </div>
+                <p class="small text-muted">Selama belum ada data di sini, halaman publik menampilkan prestasi bawaan.
+                    Begitu Anda menambah satu prestasi, yang tampil hanya daftar dari panel ini.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Foto</th>
+                                <th>Tahun</th>
+                                <th>Peringkat</th>
+                                <th>Lomba</th>
+                                <th>Kategori</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="prestasiBody">
+                            <tr>
+                                <td colspan="6" class="text-muted">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>

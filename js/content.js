@@ -281,3 +281,57 @@ function aktifkanLightbox(rootSelector) {
         if (e.key === "ArrowRight") tampil(idx + 1);
     });
 }
+
+/*=========================================
+PRESTASI (dikelola dari Admin > Kelola Prestasi)
+Dipakai di: index.html (kartu), ekstrakulikuler.html (daftar ringkas)
+Jika sheet kosong / gagal dimuat, isi bawaan di HTML tetap tampil.
+=========================================*/
+
+function ikonPrestasi(v) {
+    return /^[a-z0-9-]+$/.test(v || "") ? v : "trophy-fill";
+}
+
+function renderPrestasiCard(d) {
+    return `
+        <div class="col-lg-4 col-md-6">
+            <div class="prestasi-card">
+                <div class="prestasi-badge">${escapeHtml(d.peringkat)}</div>
+                ${d.foto_url
+            ? `<img src="${escapeHtml(ubahLinkGambar(d.foto_url, 600))}" alt="${escapeHtml(d.judul)}" loading="lazy" style="width:100%;height:170px;object-fit:cover;border-radius:14px;margin-bottom:18px;" onerror="this.remove()">`
+            : `<div class="prestasi-icon"><i class="bi bi-${ikonPrestasi(d.ikon)}"></i></div>`}
+                <h4>${escapeHtml(d.judul)}</h4>
+                <p>${escapeHtml(d.deskripsi)}</p>
+                ${d.tahun ? `<span class="tahun">Tahun ${escapeHtml(d.tahun)}</span>` : ""}
+            </div>
+        </div>`;
+}
+
+function renderPrestasiItem(d) {
+    return `
+        <div class="col-md-4">
+            <div class="prestasi-item">
+                <div class="prestasi-top">
+                    <div class="trophy"><i class="bi bi-${ikonPrestasi(d.ikon)}"></i></div>
+                    <h5>${escapeHtml(d.kategori || d.judul)}</h5>
+                </div>
+                ${d.foto_url ? `<img src="${escapeHtml(ubahLinkGambar(d.foto_url, 600))}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;" onerror="this.remove()">` : ""}
+                <p><strong>${escapeHtml(d.peringkat)}</strong> ${escapeHtml(d.judul)}${d.tahun ? ` (${escapeHtml(d.tahun)})` : ""}.${d.deskripsi ? " " + escapeHtml(d.deskripsi) : ""}</p>
+            </div>
+        </div>`;
+}
+
+// opsi.maks : batasi jumlah ; opsi.gaya : "kartu" (default) atau "ringkas"
+function muatPrestasiPublik(containerId, opsi) {
+    opsi = opsi || {};
+    const el = document.getElementById(containerId);
+    if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return;
+    fetch(`${CONTENT_SCRIPT_URL}?action=list_prestasi`)
+        .then((res) => res.json())
+        .then((data) => {
+            if (!Array.isArray(data) || !data.length) return;
+            const items = opsi.maks ? data.slice(0, opsi.maks) : data;
+            el.innerHTML = items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join("");
+        })
+        .catch(() => { /* gagal memuat: pakai isi bawaan */ });
+}

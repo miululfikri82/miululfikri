@@ -395,6 +395,53 @@ function deleteGaleri(body) {
   return jsonOutput({ result: "success" });
 }
 
+/* ============ PRESTASI ============
+Sheet "Prestasi": id, tahun, peringkat, judul, deskripsi, kategori, ikon
+*/
+var PRESTASI_HEADERS = ["id", "tahun", "peringkat", "judul", "deskripsi", "kategori", "ikon", "foto_url"];
+var PRESTASI_FOLDER = "Foto Prestasi Website";
+var PRESTASI_BATAS = { tahun: 10, peringkat: 40, judul: 150, deskripsi: 400, kategori: 60, ikon: 40 };
+
+function simpanPrestasi(body, ubah) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  if (!String(body.judul || "").trim() || !String(body.peringkat || "").trim()) {
+    return jsonOutput({ result: "error", message: "Judul lomba dan peringkat wajib diisi." });
+  }
+  var sh = sheet("Prestasi");
+  var headers = ensureColumns(sh, PRESTASI_HEADERS);
+  var nilai = {};
+  Object.keys(PRESTASI_BATAS).forEach(function (k) {
+    nilai[k] = String(body[k] || "").trim().substring(0, PRESTASI_BATAS[k]);
+  });
+  if (body.foto_base64) {
+    if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
+      return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+    }
+    var fotoUrl = simpanFileKeDrive(PRESTASI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+    if (!fotoUrl) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+    nilai.foto_url = fotoUrl;
+  }
+  if (ubah) {
+    var row = findRowById(sh, body.id);
+    if (row === -1) return jsonOutput({ result: "error", message: "Prestasi tidak ditemukan" });
+    Object.keys(nilai).forEach(function (k) {
+      sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai[k]);
+    });
+    return jsonOutput({ result: "success" });
+  }
+  var id = Utilities.getUuid();
+  sh.appendRow(headers.map(function (h) { return h === "id" ? id : (nilai[h] || ""); }));
+  return jsonOutput({ result: "success", id: id });
+}
+
+function listPrestasi() {
+  var sh = sheet("Prestasi");
+  ensureColumns(sh, PRESTASI_HEADERS);
+  var data = sheetToObjects(sh).reverse(); // terbaru diinput di atas
+  data.sort(function (a, b) { return (Number(b.tahun) || 0) - (Number(a.tahun) || 0); }); // tahun terbaru dulu
+  return jsonOutput(data);
+}
+
 /* ================= doGet: untuk membaca data (publik & admin) ================= */
 function doGet(e) {
   var action = e.parameter.action || "";
@@ -429,6 +476,9 @@ function doGet(e) {
     var sg = sheet("Galeri");
     ensureColumns(sg, GALERI_HEADERS);
     return jsonOutput(sheetToObjects(sg).reverse());
+  }
+  if (action === "list_prestasi") {
+    return listPrestasi();
   }
   if (action === "get_web_settings") {
     return jsonOutput(getWebSettings());
@@ -502,6 +552,16 @@ function doPost(e) {
   }
   if (action === "delete_galeri") {
     return deleteGaleri(body);
+  }
+  if (action === "add_prestasi") {
+    return simpanPrestasi(body, false);
+  }
+  if (action === "update_prestasi") {
+    return simpanPrestasi(body, true);
+  }
+  if (action === "delete_prestasi") {
+    if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+    return deleteRow("Prestasi", body.id);
   }
   if (action === "update_web_settings") {
     if (!adminKeyValid(body)) {

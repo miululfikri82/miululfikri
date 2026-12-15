@@ -1250,3 +1250,134 @@ document.addEventListener("DOMContentLoaded", () => {
             .finally(() => { this.disabled = false; });
     });
 });
+
+/* ============ PRESTASI ============ */
+let prestasiData = [];
+let prestasiSudahDimuat = false;
+
+function prestasiReset() {
+    document.getElementById("formPrestasi").reset();
+    document.getElementById("prestasiId").value = "";
+    document.getElementById("prestasiJudulForm").textContent = "Tambah Prestasi";
+    document.getElementById("prestasiBatal").style.display = "none";
+    document.getElementById("prestasiFotoInfo").textContent = "Foto piala / dokumentasi lomba. Otomatis dikecilkan dan disimpan di Google Drive. Saat mengubah, kosongkan jika foto tidak diganti.";
+    document.getElementById("prestasiTahun").value = new Date().getFullYear();
+}
+
+function prestasiRender() {
+    const body = document.getElementById("prestasiBody");
+    const jumlah = document.getElementById("prestasiJumlah");
+    jumlah.style.display = prestasiData.length ? "" : "none";
+    jumlah.textContent = prestasiData.length;
+    if (!prestasiData.length) {
+        body.innerHTML = '<tr><td colspan="6" class="text-muted">Belum ada prestasi. Tambahkan lewat formulir di atas.</td></tr>';
+        return;
+    }
+    body.innerHTML = prestasiData.map((d) => `
+        <tr>
+            <td>${d.foto_url ? `<img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">` : "-"}</td>
+            <td>${galeriEsc(d.tahun)}</td>
+            <td><span class="badge bg-warning text-dark">${galeriEsc(d.peringkat)}</span></td>
+            <td>${galeriEsc(d.judul)}</td>
+            <td>${galeriEsc(d.kategori) || "-"}</td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-success" data-pr-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" data-pr-hapus="${galeriEsc(d.id)}"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`).join("");
+}
+
+function muatPrestasi() {
+    const body = document.getElementById("prestasiBody");
+    fetch(`${GOOGLE_SCRIPT_URL}?action=list_prestasi`)
+        .then((r) => r.json())
+        .then((data) => {
+            if (!Array.isArray(data)) throw new Error(data.message || "Respons tidak valid");
+            prestasiData = data;
+            prestasiSudahDimuat = true;
+            prestasiRender();
+        })
+        .catch((err) => {
+            body.innerHTML = `<tr><td colspan="6" class="text-danger">Gagal memuat: ${galeriEsc(err.message)}. Pastikan Code.gs sudah di-deploy ulang.</td></tr>`;
+        });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("formPrestasi");
+    if (!form) return;
+    prestasiReset();
+
+    document.querySelector('#adminTabs [data-tab="tabPrestasi"]')?.addEventListener("click", () => {
+        if (!prestasiSudahDimuat) muatPrestasi();
+    });
+    document.getElementById("prestasiMuatUlang").addEventListener("click", muatPrestasi);
+    document.getElementById("prestasiBatal").addEventListener("click", prestasiReset);
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const st = document.getElementById("prestasiStatus");
+        const btn = document.getElementById("prestasiSimpan");
+        const id = document.getElementById("prestasiId").value;
+        btn.disabled = true;
+        st.innerHTML = '<span class="text-muted">Menyimpan...</span>';
+        let foto = {};
+        const berkas = document.getElementById("prestasiFoto").files[0];
+        try {
+            if (berkas) {
+                const k = await galeriKecilkan(berkas);
+                foto = { foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama };
+            }
+        } catch (err) {
+            st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`;
+            btn.disabled = false;
+            return;
+        }
+        postAction(Object.assign({
+            action: id ? "update_prestasi" : "add_prestasi",
+            kunci: ADMIN_PASSWORD,
+            id: id,
+            judul: document.getElementById("prestasiJudul").value,
+            peringkat: document.getElementById("prestasiPeringkat").value,
+            tahun: document.getElementById("prestasiTahun").value,
+            kategori: document.getElementById("prestasiKategori").value,
+            ikon: document.getElementById("prestasiIkon").value,
+            deskripsi: document.getElementById("prestasiDeskripsi").value,
+        }, foto))
+            .then((res) => {
+                if (res.result !== "success") throw new Error(res.message || "Gagal menyimpan");
+                st.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill"></i> Tersimpan.</span>';
+                prestasiReset();
+                muatPrestasi();
+            })
+            .catch((err) => { st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`; })
+            .finally(() => { btn.disabled = false; });
+    });
+
+    document.getElementById("prestasiBody").addEventListener("click", (e) => {
+        const ed = e.target.closest("[data-pr-edit]");
+        const hp = e.target.closest("[data-pr-hapus]");
+        if (ed) {
+            const d = prestasiData.find((x) => String(x.id) === ed.dataset.prEdit);
+            if (!d) return;
+            document.getElementById("prestasiId").value = d.id;
+            document.getElementById("prestasiJudul").value = d.judul || "";
+            document.getElementById("prestasiPeringkat").value = d.peringkat || "";
+            document.getElementById("prestasiTahun").value = d.tahun || "";
+            document.getElementById("prestasiKategori").value = d.kategori || "";
+            document.getElementById("prestasiIkon").value = d.ikon || "trophy-fill";
+            document.getElementById("prestasiDeskripsi").value = d.deskripsi || "";
+            document.getElementById("prestasiJudulForm").textContent = "Ubah Prestasi";
+            document.getElementById("prestasiFotoInfo").textContent = d.foto_url ? "Sudah ada foto. Pilih file baru hanya jika ingin menggantinya." : "Belum ada foto.";
+            document.getElementById("prestasiBatal").style.display = "";
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (hp) {
+            if (!confirm("Hapus prestasi ini?")) return;
+            postAction({ action: "delete_prestasi", kunci: ADMIN_PASSWORD, id: hp.dataset.prHapus })
+                .then((res) => {
+                    if (res.result !== "success") throw new Error(res.message || "Gagal menghapus");
+                    muatPrestasi();
+                })
+                .catch((err) => alert(err.message));
+        }
+    });
+});
