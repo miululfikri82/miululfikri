@@ -4,7 +4,7 @@ Dipakai di: berita.html, pengumuman.html, index.html
 =========================================*/
 
 // GANTI dengan URL Web App Apps Script yang sama seperti di js/ppdb.js dan js/admin.js
-const CONTENT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx6A_JrDbsjofxgEB6TQUfV0L5FPcpmV9YYs0JCzgRlkaYaeFXGFna40VSHIxuwdLp13g/exec";
+const CONTENT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjedZtAtzXnoxqAQ7y4KY8gKa5BjH3cfPMa_otQajEE02gKADm0poUIvA3R1Wol86sXw/exec";
 
 function formatTanggal(str) {
     if (!str) return "";
