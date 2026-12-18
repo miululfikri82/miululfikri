@@ -36,21 +36,139 @@ function ubahLinkGambar(url, lebar) {
     return `https://lh3.googleusercontent.com/d/${fileId}=w${lebar || 1000}`;
 }
 
-function renderBeritaCard(d) {
-    const gambarAsli = d.gambar_url && d.gambar_url.trim() ? d.gambar_url : "assets/img/logo.png";
-    const gambar = ubahLinkGambar(gambarAsli);
+/* ---------- BERITA: tampilan gaya artikel ---------- */
+const BERITA_LOGO = "assets/img/logo.png";
+const BERITA_PER_HALAMAN = 9;
+
+function beritaTeks(isi) {
+    return String(isi === null || isi === undefined ? "" : isi).replace(/\r/g, "").trim();
+}
+
+// Ringkasan 1 paragraf untuk kartu (dipotong di batas kata)
+function beritaRingkas(isi, maks) {
+    const t = beritaTeks(isi).replace(/\s+/g, " ");
+    if (t.length <= maks) return t;
+    const potong = t.slice(0, maks);
+    const spasi = potong.lastIndexOf(" ");
+    return potong.slice(0, spasi > maks * 0.6 ? spasi : maks).replace(/[\s.,;:!?-]+$/, "") + "\u2026";
+}
+
+function beritaMenitBaca(isi) {
+    const kata = beritaTeks(isi).split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(kata / 200));
+}
+
+// Pecah isi jadi paragraf: baris kosong = paragraf baru. Teks panjang tanpa jeda otomatis
+// dipecah per beberapa kalimat supaya tidak jadi satu blok besar.
+function beritaParagraf(isi) {
+    const t = beritaTeks(isi);
+    if (!t) return [];
+    let paras = t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    if (paras.length === 1 && paras[0].indexOf("\n") === -1 && paras[0].length > 500) {
+        const kalimat = paras[0].match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [paras[0]];
+        paras = [];
+        let cur = "";
+        kalimat.forEach((k) => {
+            k = k.trim();
+            if (cur && (cur + " " + k).length > 380) { paras.push(cur); cur = k; }
+            else cur = cur ? cur + " " + k : k;
+        });
+        if (cur) paras.push(cur);
+    }
+    return paras;
+}
+
+// Teks aman (di-escape), URL jadi link, baris tunggal jadi <br>
+function beritaParagrafHtml(teks) {
+    return escapeHtml(teks)
+        .replace(/(https?:\/\/[^\s<]+?)([.,;:!?)]*)(?=\s|$)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>$2')
+        .replace(/\n/g, "<br>");
+}
+
+function beritaKunci(d, i) {
+    return d.id ? String(d.id) : "n" + i;
+}
+
+function beritaUrl(kunci) {
+    return "berita.html?id=" + encodeURIComponent(kunci);
+}
+
+function beritaGambarHtml(d, lebar, kelas) {
+    const ada = d.gambar_url && String(d.gambar_url).trim();
+    const src = escapeHtml(ada ? ubahLinkGambar(String(d.gambar_url), lebar) : BERITA_LOGO);
+    return `<img src="${src}" alt="${escapeHtml(d.judul)}" loading="lazy" class="${kelas || ""}${ada ? "" : " berita-fallback"}"
+        onerror="this.onerror=null;this.src='${BERITA_LOGO}';this.classList.add('berita-fallback');">`;
+}
+
+function renderBeritaCard(d, kunci) {
+    const url = beritaUrl(kunci);
     return `
-        <div class="col-lg-4">
-            <div class="card border-0 shadow h-100">
-                <img src="${gambar}" class="card-img-top" style="height:220px;object-fit:cover;"
-                    onerror="this.onerror=null;this.src='assets/img/logo.png';">
-                <div class="card-body">
-                    <small class="text-success">${formatTanggal(d.tanggal)}</small>
-                    <h5 class="mt-2">${d.judul}</h5>
-                    <p>${d.isi}</p>
+        <div class="col-lg-4 col-md-6">
+            <article class="berita-card">
+                <a class="berita-thumb" href="${url}" tabindex="-1" aria-hidden="true">${beritaGambarHtml(d, 800)}</a>
+                <div class="berita-body">
+                    <div class="berita-meta"><i class="bi bi-calendar3"></i> ${escapeHtml(formatTanggal(d.tanggal))}</div>
+                    <h3 class="berita-judul"><a href="${url}">${escapeHtml(d.judul)}</a></h3>
+                    <p class="berita-ringkas">${escapeHtml(beritaRingkas(d.isi, 140))}</p>
+                    <a class="berita-lanjut" href="${url}">Baca selengkapnya <i class="bi bi-arrow-right"></i></a>
                 </div>
-            </div>
+            </article>
         </div>
+    `;
+}
+
+function renderBeritaUtama(d, kunci) {
+    const url = beritaUrl(kunci);
+    return `
+        <article class="berita-utama">
+            <a class="berita-utama-thumb" href="${url}" tabindex="-1" aria-hidden="true">${beritaGambarHtml(d, 1200)}</a>
+            <div class="berita-utama-body">
+                <span class="badge bg-success mb-2">Berita Terbaru</span>
+                <div class="berita-meta"><i class="bi bi-calendar3"></i> ${escapeHtml(formatTanggal(d.tanggal))}
+                    <span class="mx-1">&bull;</span> ${beritaMenitBaca(d.isi)} menit baca</div>
+                <h2 class="berita-judul"><a href="${url}">${escapeHtml(d.judul)}</a></h2>
+                <p class="berita-ringkas">${escapeHtml(beritaRingkas(d.isi, 260))}</p>
+                <a class="btn btn-success rounded-pill px-4" href="${url}">Baca selengkapnya <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </article>
+    `;
+}
+
+function renderBeritaArtikel(d, kunci, lainnya) {
+    const paras = beritaParagraf(d.isi).map((t) => `<p>${beritaParagrafHtml(t)}</p>`).join("");
+    const judul = escapeHtml(d.judul);
+    const href = location.origin + location.pathname.replace(/[^/]*$/, "") + beritaUrl(kunci);
+    const teksShare = encodeURIComponent((d.judul || "") + " - MI Ulul Fikri\n" + href);
+    const lain = lainnya.length ? `
+        <section class="berita-lain">
+            <h3 class="fw-bold mb-3">Berita Lainnya</h3>
+            <div class="row g-4">${lainnya.map((x) => renderBeritaCard(x.d, x.kunci)).join("")}</div>
+        </section>` : "";
+    return `
+        <nav aria-label="breadcrumb" class="berita-crumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="index.html">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="berita.html">Berita</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Artikel</li>
+            </ol>
+        </nav>
+        <article class="berita-artikel">
+            <header>
+                <h1>${judul}</h1>
+                <div class="berita-meta"><i class="bi bi-calendar3"></i> ${escapeHtml(formatTanggal(d.tanggal))}
+                    <span class="mx-1">&bull;</span> <i class="bi bi-clock"></i> ${beritaMenitBaca(d.isi)} menit baca</div>
+            </header>
+            <figure class="berita-hero">${beritaGambarHtml(d, 1400)}</figure>
+            <div class="berita-isi">${paras}</div>
+            <footer class="berita-bagikan">
+                <span class="fw-semibold">Bagikan:</span>
+                <a class="btn btn-sm btn-outline-success" target="_blank" rel="noopener" href="https://wa.me/?text=${teksShare}"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(href)}"><i class="bi bi-facebook"></i> Facebook</a>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-salin="${escapeHtml(href)}"><i class="bi bi-link-45deg"></i> Salin link</button>
+            </footer>
+            <a href="berita.html" class="btn btn-link text-success px-0 mt-3"><i class="bi bi-arrow-left"></i> Kembali ke semua berita</a>
+        </article>
+        ${lain}
     `;
 }
 
@@ -103,6 +221,8 @@ function muatPengumumanHome(containerId, jumlah) {
         });
 }
 
+// jumlah diisi (mis. 3) = mode beranda: kartu saja.
+// jumlah kosong = halaman berita.html: daftar (utama + kartu + cari) atau, bila ada ?id=..., artikel lengkap.
 function muatBeritaPublik(containerId, jumlah) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -115,16 +235,79 @@ function muatBeritaPublik(containerId, jumlah) {
     fetch(`${CONTENT_SCRIPT_URL}?action=list_berita`)
         .then((res) => res.json())
         .then((data) => {
-            if (!data.length) {
-                container.innerHTML = '<div class="col-12 text-center text-muted">Belum ada berita.</div>';
+            if (!Array.isArray(data) || !data.length) {
+                container.innerHTML = '<div class="col-12 text-center text-muted py-5">Belum ada berita.</div>';
                 return;
             }
-            const items = jumlah ? data.slice(0, jumlah) : data;
-            container.innerHTML = items.map(renderBeritaCard).join("");
+            const semua = data.map((d, i) => ({ d, kunci: beritaKunci(d, i) }));
+            if (jumlah) {
+                container.innerHTML = semua.slice(0, jumlah).map((x) => renderBeritaCard(x.d, x.kunci)).join("");
+                return;
+            }
+            const idDibuka = new URLSearchParams(location.search).get("id");
+            const dibuka = idDibuka && semua.find((x) => x.kunci === idDibuka);
+            if (idDibuka && dibuka) {
+                tampilkanArtikelBerita(container, dibuka, semua);
+            } else {
+                tampilkanDaftarBerita(container, semua);
+            }
         })
         .catch(() => {
-            container.innerHTML = '<div class="col-12 text-center text-danger">Gagal memuat berita.</div>';
+            container.innerHTML = '<div class="col-12 text-center text-danger py-5">Gagal memuat berita.</div>';
         });
+}
+
+function tampilkanArtikelBerita(container, dibuka, semua) {
+    const header = document.getElementById("beritaHeader");
+    if (header) header.classList.add("d-none");
+    document.title = (dibuka.d.judul || "Berita") + " | MI Ulul Fikri";
+    const lainnya = semua.filter((x) => x.kunci !== dibuka.kunci).slice(0, 3);
+    container.innerHTML = renderBeritaArtikel(dibuka.d, dibuka.kunci, lainnya);
+    container.addEventListener("click", (e) => {
+        const tb = e.target.closest("[data-salin]");
+        if (!tb) return;
+        const teks = tb.dataset.salin;
+        const selesai = () => { tb.innerHTML = '<i class="bi bi-check2"></i> Tersalin'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(teks).then(selesai, () => window.prompt("Salin link ini:", teks));
+        else window.prompt("Salin link ini:", teks);
+    });
+    window.scrollTo(0, 0);
+}
+
+function tampilkanDaftarBerita(container, semua) {
+    let tampil = BERITA_PER_HALAMAN;
+    let kata = "";
+    container.innerHTML = `
+        <div class="berita-cari mb-4">
+            <i class="bi bi-search"></i>
+            <input type="search" id="beritaCari" class="form-control" placeholder="Cari berita..." aria-label="Cari berita">
+        </div>
+        <div id="beritaUtamaBox"></div>
+        <div class="row g-4" id="beritaGrid"></div>
+        <div class="text-center mt-4" id="beritaMore"></div>
+    `;
+    const utamaBox = container.querySelector("#beritaUtamaBox");
+    const grid = container.querySelector("#beritaGrid");
+    const more = container.querySelector("#beritaMore");
+
+    function gambar() {
+        const cari = kata.trim().toLowerCase();
+        const hasil = cari
+            ? semua.filter((x) => (String(x.d.judul) + " " + String(x.d.isi)).toLowerCase().includes(cari))
+            : semua;
+        // berita terbaru tampil besar hanya saat tidak sedang mencari
+        const pakaiUtama = !cari && hasil.length > 0;
+        utamaBox.innerHTML = pakaiUtama ? renderBeritaUtama(hasil[0].d, hasil[0].kunci) : "";
+        const sisa = pakaiUtama ? hasil.slice(1) : hasil;
+        grid.innerHTML = sisa.slice(0, tampil).map((x) => renderBeritaCard(x.d, x.kunci)).join("")
+            || (hasil.length ? "" : '<div class="col-12 text-center text-muted py-5">Tidak ada berita yang cocok.</div>');
+        more.innerHTML = sisa.length > tampil
+            ? '<button type="button" class="btn btn-outline-success rounded-pill px-4" id="beritaMoreBtn">Muat berita lainnya</button>'
+            : "";
+    }
+    gambar();
+    container.querySelector("#beritaCari").addEventListener("input", (e) => { kata = e.target.value; tampil = BERITA_PER_HALAMAN; gambar(); });
+    more.addEventListener("click", (e) => { if (e.target.closest("#beritaMoreBtn")) { tampil += BERITA_PER_HALAMAN; gambar(); } });
 }
 
 function muatPengumumanPublik(containerId) {
