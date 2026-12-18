@@ -1,6 +1,6 @@
 /*=========================================
 BACKEND WEBSITE MI ULUL FIKRI
-Menangani: Pendaftaran PPDB, Berita, Pengumuman
+Menangani: Pendaftaran PPDB, Berita, Pengumuman, Galeri, Prestasi, Guru
 Semua data disimpan di 3 sheet: "Pendaftaran", "Berita", "Pengumuman"
 =========================================*/
 
@@ -362,6 +362,17 @@ function updateGaleri(body) {
   var headers = ensureColumns(sh, GALERI_HEADERS);
   var row = findRowById(sh, body.id);
   if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
+  if (body.foto_base64) {
+    if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
+      return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+    }
+    var fotoBaru = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+    if (!fotoBaru) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+    var kolomFoto = headers.indexOf("foto_url") + 1;
+    var fotoLama = String(sh.getRange(row, kolomFoto).getValue() || "");
+    sh.getRange(row, kolomFoto).setValue(fotoBaru);
+    buangFileDrive(fotoLama, GALERI_FOLDER);
+  }
   ["tanggal", "judul", "kategori"].forEach(function (k) {
     if (k in body) {
       var nilai = k === "tanggal" ? body[k] : String(body[k]).substring(0, k === "judul" ? 150 : 60);
@@ -381,38 +392,48 @@ function deleteGaleri(body) {
   if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
   var url = String(sh.getRange(row, headers.indexOf("foto_url") + 1).getValue() || "");
   sh.deleteRow(row);
-  // buang file dari Drive hanya jika memang file unggahan galeri (bukan tautan luar)
+  buangFileDrive(url, GALERI_FOLDER);
+  return jsonOutput({ result: "success" });
+}
+
+// Buang file dari Drive hanya jika memang file unggahan di folder tsb (bukan tautan luar / foto bawaan website).
+function buangFileDrive(url, folderName) {
   try {
     var fileId = ekstrakDriveFileId(url);
-    if (fileId) {
-      var file = DriveApp.getFileById(fileId);
-      var parents = file.getParents();
-      while (parents.hasNext()) {
-        if (parents.next().getName() === GALERI_FOLDER) { file.setTrashed(true); break; }
-      }
+    if (!fileId) return;
+    var file = DriveApp.getFileById(fileId);
+    var parents = file.getParents();
+    while (parents.hasNext()) {
+      if (parents.next().getName() === folderName) { file.setTrashed(true); break; }
     }
   } catch (err) { /* file sudah tidak ada: abaikan */ }
-  return jsonOutput({ result: "success" });
 }
 
 /* ============ PRESTASI ============
 Sheet "Prestasi": id, tahun, peringkat, judul, deskripsi, kategori, ikon
 */
-var PRESTASI_HEADERS = ["id", "tahun", "peringkat", "judul", "deskripsi", "kategori", "ikon", "foto_url"];
+var PRESTASI_HEADERS = ["id", "tahun", "peringkat", "judul", "deskripsi", "kategori", "ikon", "foto_url", "tampil"];
 var PRESTASI_FOLDER = "Foto Prestasi Website";
-var PRESTASI_BATAS = { tahun: 10, peringkat: 40, judul: 150, deskripsi: 400, kategori: 60, ikon: 40 };
+var PRESTASI_BATAS = { tahun: 10, peringkat: 40, judul: 150, deskripsi: 400, kategori: 60, ikon: 40, tampil: 10 };
 
-function simpanPrestasi(body, ubah) {
-  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
-  if (!String(body.judul || "").trim() || !String(body.peringkat || "").trim()) {
-    return jsonOutput({ result: "error", message: "Judul lomba dan peringkat wajib diisi." });
-  }
-  var sh = sheet("Prestasi");
-  var headers = ensureColumns(sh, PRESTASI_HEADERS);
+// Bersihkan & batasi panjang isian prestasi. tampil: semua | beranda | ekskul (kosong = semua)
+function nilaiPrestasi(body) {
   var nilai = {};
   Object.keys(PRESTASI_BATAS).forEach(function (k) {
     nilai[k] = String(body[k] || "").trim().substring(0, PRESTASI_BATAS[k]);
   });
+  if (["semua", "beranda", "ekskul"].indexOf(nilai.tampil) === -1) nilai.tampil = "semua";
+  return nilai;
+}
+
+function simpanPrestasi(body, ubah) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var nilai = nilaiPrestasi(body);
+  if (!nilai.judul || (!nilai.peringkat && nilai.tampil !== "ekskul")) {
+    return jsonOutput({ result: "error", message: "Judul lomba dan peringkat wajib diisi." });
+  }
+  var sh = sheet("Prestasi");
+  var headers = ensureColumns(sh, PRESTASI_HEADERS);
   if (body.foto_base64) {
     if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
       return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
@@ -434,12 +455,183 @@ function simpanPrestasi(body, ubah) {
   return jsonOutput({ result: "success", id: id });
 }
 
-function listPrestasi() {
+function listPrestasi(meta) {
   var sh = sheet("Prestasi");
   ensureColumns(sh, PRESTASI_HEADERS);
   var data = sheetToObjects(sh).reverse(); // terbaru diinput di atas
   data.sort(function (a, b) { return (Number(b.tahun) || 0) - (Number(a.tahun) || 0); }); // tahun terbaru dulu
-  return jsonOutput(data);
+  return meta ? listMeta("prestasi", data) : jsonOutput(data);
+}
+
+/* ============ GURU & TENAGA KEPENDIDIKAN ============
+Sheet "Guru": id, urutan, jabatan, nama, bio, foto_url, foto_fit, foto_posisi, foto_latar
+*/
+var GURU_HEADERS = ["id", "urutan", "jabatan", "nama", "bio", "foto_url", "foto_fit", "foto_posisi", "foto_latar"];
+var GURU_FOLDER = "Foto Guru Website";
+
+function nilaiGuru(body) {
+  var n = {
+    jabatan: String(body.jabatan || "").trim().substring(0, 120),
+    nama: String(body.nama || "").trim().substring(0, 120),
+    bio: String(body.bio || "").trim().substring(0, 4000),
+    foto_fit: body.foto_fit === "contain" || body.foto_fit === "cover" ? body.foto_fit : "",
+    foto_posisi: ["top", "center", "bottom", "center 80%"].indexOf(body.foto_posisi) > -1 ? body.foto_posisi : "",
+    foto_latar: /^#[0-9a-fA-F]{6}$/.test(String(body.foto_latar || "")) ? String(body.foto_latar).toUpperCase() : ""
+  };
+  return n;
+}
+
+function maxUrutanGuru(sh) {
+  var m = 0;
+  sheetToObjects(sh).forEach(function (o) { m = Math.max(m, Number(o.urutan) || 0); });
+  return m;
+}
+
+function simpanGuru(body, ubah) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var nilai = nilaiGuru(body);
+  if (!nilai.nama || !nilai.jabatan) return jsonOutput({ result: "error", message: "Nama dan jabatan wajib diisi." });
+  var sh = sheet("Guru");
+  var headers = ensureColumns(sh, GURU_HEADERS);
+  var fotoLama = "";
+  if (body.foto_base64) {
+    if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
+      return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+    }
+    var fotoUrl = simpanFileKeDrive(GURU_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+    if (!fotoUrl) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+    nilai.foto_url = fotoUrl;
+  }
+  if (ubah) {
+    var row = findRowById(sh, body.id);
+    if (row === -1) return jsonOutput({ result: "error", message: "Data guru tidak ditemukan" });
+    if (nilai.foto_url) fotoLama = String(sh.getRange(row, headers.indexOf("foto_url") + 1).getValue() || "");
+    if (body.urutan !== undefined && body.urutan !== "" && !isNaN(Number(body.urutan))) nilai.urutan = Number(body.urutan);
+    Object.keys(nilai).forEach(function (k) {
+      sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai[k]);
+    });
+    if (fotoLama) buangFileDrive(fotoLama, GURU_FOLDER);
+    return jsonOutput({ result: "success" });
+  }
+  var id = Utilities.getUuid();
+  nilai.id = id;
+  nilai.urutan = maxUrutanGuru(sh) + 1;
+  sh.appendRow(headers.map(function (h) { return nilai[h] === undefined ? "" : nilai[h]; }));
+  return jsonOutput({ result: "success", id: id });
+}
+
+function listGuru(meta) {
+  var sh = sheet("Guru");
+  ensureColumns(sh, GURU_HEADERS);
+  var data = sheetToObjects(sh).map(function (o, i) { o._i = i; return o; });
+  data.sort(function (a, b) { return ((Number(a.urutan) || 9999) - (Number(b.urutan) || 9999)) || (a._i - b._i); });
+  data.forEach(function (o) { delete o._i; });
+  return meta ? listMeta("guru", data) : jsonOutput(data);
+}
+
+function deleteGuru(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var sh = sheet("Guru");
+  var headers = ensureColumns(sh, GURU_HEADERS);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Data guru tidak ditemukan" });
+  var url = String(sh.getRange(row, headers.indexOf("foto_url") + 1).getValue() || "");
+  sh.deleteRow(row);
+  buangFileDrive(url, GURU_FOLDER);
+  return jsonOutput({ result: "success" });
+}
+
+// body.ids = daftar id guru sesuai urutan baru
+function reorderGuru(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  if (!Array.isArray(body.ids)) return jsonOutput({ result: "error", message: "Daftar urutan tidak valid." });
+  var sh = sheet("Guru");
+  var headers = ensureColumns(sh, GURU_HEADERS);
+  var kolom = headers.indexOf("urutan") + 1;
+  body.ids.forEach(function (id, i) {
+    var row = findRowById(sh, id);
+    if (row !== -1) sh.getRange(row, kolom).setValue(i + 1);
+  });
+  return jsonOutput({ result: "success" });
+}
+
+/* ============ IMPOR KONTEN BAWAAN ============
+Memindahkan konten yang tertanam di HTML (galeri, prestasi, guru) menjadi baris
+di Google Sheet supaya bisa diubah & dihapus dari Admin Panel. Setelah diimpor,
+halaman publik hanya menampilkan data dari Sheet (penanda disimpan di Script Properties).
+Aman dijalankan berulang: item yang sudah ada dilewati. */
+function bawaanDiimpor(jenis) {
+  return PropertiesService.getScriptProperties().getProperty("BAWAAN_" + jenis) === "1";
+}
+
+function listMeta(jenis, data) {
+  return jsonOutput({ diimpor: bawaanDiimpor(jenis), data: data });
+}
+
+function importBawaan(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var jenis = String(body.jenis || "");
+  var items = body.items;
+  if (!Array.isArray(items) || !items.length || items.length > 80) {
+    return jsonOutput({ result: "error", message: "Data bawaan tidak valid." });
+  }
+  var cfg = {
+    galeri: {
+      nama: "Galeri", headers: GALERI_HEADERS, balik: true,
+      bersih: function (it) {
+        var foto = String(it.foto_url || "").trim().substring(0, 500);
+        if (!foto) return null;
+        return { tanggal: String(it.tanggal || "").substring(0, 20), judul: String(it.judul || "").trim().substring(0, 150), kategori: String(it.kategori || "").trim().substring(0, 60), foto_url: foto };
+      },
+      kunci: function (o) { return String(o.foto_url); }
+    },
+    prestasi: {
+      nama: "Prestasi", headers: PRESTASI_HEADERS, balik: true,
+      bersih: function (it) { var n = nilaiPrestasi(it); return n.judul ? n : null; },
+      kunci: function (o) { return [o.judul, o.peringkat, o.tahun, o.tampil || "semua"].join("|"); }
+    },
+    guru: {
+      nama: "Guru", headers: GURU_HEADERS, balik: false,
+      bersih: function (it) { var n = nilaiGuru(it); n.foto_url = String(it.foto_url || "").trim().substring(0, 500); return n.nama && n.jabatan ? n : null; },
+      kunci: function (o) { return o.nama + "|" + o.jabatan; }
+    }
+  }[jenis];
+  if (!cfg) return jsonOutput({ result: "error", message: "Jenis konten tidak dikenali." });
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = sheet(cfg.nama);
+    var headers = ensureColumns(sh, cfg.headers);
+    var ada = {};
+    sheetToObjects(sh).forEach(function (o) {
+      ada[cfg.kunci({ foto_url: o.foto_url, judul: o.judul, peringkat: o.peringkat, tahun: o.tahun, tampil: o.tampil, nama: o.nama, jabatan: o.jabatan })] = true;
+    });
+    var baru = [], dilewati = 0;
+    items.forEach(function (it) {
+      var o = cfg.bersih(it);
+      if (!o) { dilewati++; return; }
+      var k = cfg.kunci(o);
+      if (ada[k]) { dilewati++; return; }
+      ada[k] = true;
+      baru.push(o);
+    });
+    // daftar galeri/prestasi ditampilkan dari baris terbawah: balik agar urutan tampil sama dengan HTML asli
+    if (cfg.balik) baru.reverse();
+    var dasarUrutan = jenis === "guru" ? maxUrutanGuru(sh) : 0;
+    var rows = baru.map(function (o, i) {
+      o.id = Utilities.getUuid();
+      if (jenis === "guru") o.urutan = dasarUrutan + i + 1;
+      return headers.map(function (h) { return o[h] === undefined ? "" : o[h]; });
+    });
+    if (rows.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+    }
+    PropertiesService.getScriptProperties().setProperty("BAWAAN_" + jenis, "1");
+    return jsonOutput({ result: "success", ditambah: rows.length, dilewati: dilewati });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ================= doGet: untuk membaca data (publik & admin) ================= */
@@ -475,10 +667,14 @@ function doGet(e) {
   if (action === "list_galeri") {
     var sg = sheet("Galeri");
     ensureColumns(sg, GALERI_HEADERS);
-    return jsonOutput(sheetToObjects(sg).reverse());
+    var dataGaleri = sheetToObjects(sg).reverse();
+    return e.parameter.meta ? listMeta("galeri", dataGaleri) : jsonOutput(dataGaleri);
   }
   if (action === "list_prestasi") {
-    return listPrestasi();
+    return listPrestasi(!!e.parameter.meta);
+  }
+  if (action === "list_guru") {
+    return listGuru(!!e.parameter.meta);
   }
   if (action === "get_web_settings") {
     return jsonOutput(getWebSettings());
@@ -562,6 +758,21 @@ function doPost(e) {
   if (action === "delete_prestasi") {
     if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
     return deleteRow("Prestasi", body.id);
+  }
+  if (action === "add_guru") {
+    return simpanGuru(body, false);
+  }
+  if (action === "update_guru") {
+    return simpanGuru(body, true);
+  }
+  if (action === "delete_guru") {
+    return deleteGuru(body);
+  }
+  if (action === "reorder_guru") {
+    return reorderGuru(body);
+  }
+  if (action === "import_bawaan") {
+    return importBawaan(body);
   }
   if (action === "update_web_settings") {
     if (!adminKeyValid(body)) {

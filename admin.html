@@ -170,6 +170,7 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabPengaturan">Pengaturan Pendaftaran</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGaleri">Kelola Galeri</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPrestasi">Kelola Prestasi</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabGuru">Kelola Guru</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
         </ul>
 
@@ -465,6 +466,17 @@
 
         <!-- ===== TAB: KELOLA GALERI ===== -->
         <div id="tabGaleri" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4 bawaan-box" id="galeriBawaanBox" data-jenis="galeri"
+                style="display:none;border-left:4px solid #ffc107;">
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Foto bawaan website belum bisa diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> foto galeri yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                    bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
+                    (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
+                    ada tidak digandakan.</p>
+                <button type="button" class="btn btn-warning btn-sm bawaan-btn"><i class="bi bi-download"></i> Impor
+                    <span class="bawaan-jumlah"></span> Bawaan</button>
+                <span class="bawaan-status small ms-2"></span>
+            </div>
             <div class="admin-card mb-4">
                 <h5 class="fw-bold mb-1">Tambah Foto Galeri</h5>
                 <p class="text-muted small mb-3">Pilih satu atau banyak foto sekaligus. Foto otomatis dikecilkan agar
@@ -534,7 +546,7 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Ubah Keterangan Foto</h5>
+                        <h5 class="modal-title">Ubah Foto Galeri</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
@@ -546,8 +558,11 @@
                         <div class="mb-3"><label class="form-label">Kategori</label><input type="text"
                                 id="galeriEditKategori" class="form-control" list="galeriKategoriList" maxlength="60">
                         </div>
-                        <div class="mb-0"><label class="form-label">Tanggal</label><input type="date"
+                        <div class="mb-3"><label class="form-label">Tanggal</label><input type="date"
                                 id="galeriEditTanggal" class="form-control"></div>
+                        <div class="mb-0"><label class="form-label">Ganti foto (opsional)</label><input type="file"
+                                id="galeriEditFoto" class="form-control" accept="image/*">
+                            <div class="form-text">Kosongkan jika foto tidak diganti.</div></div>
                         <div id="galeriEditStatus" class="small mt-2"></div>
                     </div>
                     <div class="modal-footer">
@@ -560,10 +575,22 @@
 
         <!-- ===== TAB: KELOLA PRESTASI ===== -->
         <div id="tabPrestasi" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4 bawaan-box" id="prestasiBawaanBox" data-jenis="prestasi"
+                style="display:none;border-left:4px solid #ffc107;">
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Prestasi bawaan website belum bisa diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> prestasi (Beranda dan Ekstrakurikuler) yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                    bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
+                    (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
+                    ada tidak digandakan.</p>
+                <button type="button" class="btn btn-warning btn-sm bawaan-btn"><i class="bi bi-download"></i> Impor
+                    <span class="bawaan-jumlah"></span> Bawaan</button>
+                <span class="bawaan-status small ms-2"></span>
+            </div>
             <div class="admin-card mb-4">
                 <h5 class="fw-bold mb-1" id="prestasiJudulForm">Tambah Prestasi</h5>
-                <p class="text-muted small mb-3">Prestasi yang diisi di sini tampil otomatis di Beranda (6 terbaru) dan
-                    halaman Ekstrakurikuler. Diurutkan dari tahun terbaru.</p>
+                <p class="text-muted small mb-3">Prestasi tampil di Beranda (6 teratas) dan/atau halaman Ekstrakurikuler (9
+                    teratas) sesuai pilihan "Tampil di". Diurutkan dari tahun terbaru. Peringkat boleh dikosongkan untuk
+                    prestasi yang hanya tampil di Ekstrakurikuler.</p>
                 <form id="formPrestasi">
                     <input type="hidden" id="prestasiId">
                     <div class="row g-3">
@@ -575,7 +602,7 @@
                         <div class="col-md-3">
                             <label class="form-label">Peringkat / gelar</label>
                             <input type="text" id="prestasiPeringkat" class="form-control" maxlength="40"
-                                placeholder="Contoh: Juara 1" required>
+                                placeholder="Contoh: Juara 1">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Tahun</label>
@@ -609,6 +636,14 @@
                                 <option value="people-fill">Tim</option>
                             </select>
                         </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tampil di</label>
+                            <select id="prestasiTampil" class="form-select">
+                                <option value="semua">Beranda &amp; Ekstrakurikuler</option>
+                                <option value="beranda">Beranda saja</option>
+                                <option value="ekskul">Ekstrakurikuler saja</option>
+                            </select>
+                        </div>
                         <div class="col-12">
                             <label class="form-label">Foto (opsional)</label>
                             <input type="file" id="prestasiFoto" class="form-control" accept="image/*">
@@ -638,8 +673,8 @@
                     <button class="btn btn-sm btn-outline-success" type="button" id="prestasiMuatUlang"><i
                             class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
                 </div>
-                <p class="small text-muted">Selama belum ada data di sini, halaman publik menampilkan prestasi bawaan.
-                    Begitu Anda menambah satu prestasi, yang tampil hanya daftar dari panel ini.</p>
+                <p class="small text-muted">Prestasi bawaan website bisa diubah/dihapus di sini setelah diimpor (lihat kotak
+                    kuning di atas, bila muncul).</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
                         <thead>
@@ -655,6 +690,108 @@
                         <tbody id="prestasiBody">
                             <tr>
                                 <td colspan="6" class="text-muted">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TAB: KELOLA GURU ===== -->
+        <div id="tabGuru" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4 bawaan-box" id="guruBawaanBox" data-jenis="guru"
+                style="display:none;border-left:4px solid #ffc107;">
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Data guru bawaan website belum bisa diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> guru &amp; tenaga kependidikan yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                    bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
+                    (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
+                    ada tidak digandakan.</p>
+                <button type="button" class="btn btn-warning btn-sm bawaan-btn"><i class="bi bi-download"></i> Impor
+                    <span class="bawaan-jumlah"></span> Bawaan</button>
+                <span class="bawaan-status small ms-2"></span>
+            </div>
+            <div class="admin-card mb-4">
+                <h5 class="fw-bold mb-1" id="guruJudulForm">Tambah Guru / Tenaga Kependidikan</h5>
+                <p class="text-muted small mb-3">Guru baru ditambahkan di urutan paling akhir; atur urutannya dengan
+                    tombol panah di daftar bawah.</p>
+                <form id="formGuru">
+                    <input type="hidden" id="guruId">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Jabatan</label>
+                            <input type="text" id="guruJabatan" class="form-control" maxlength="120"
+                                placeholder="Contoh: Wali Kelas 3 A" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Nama lengkap &amp; gelar</label>
+                            <input type="text" id="guruNama" class="form-control" maxlength="120" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Profil singkat (opsional)</label>
+                            <textarea id="guruBio" class="form-control" rows="6" maxlength="4000"
+                                placeholder="Enter dua kali untuk membuat paragraf baru"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Foto</label>
+                            <input type="file" id="guruFoto" class="form-control" accept="image/*">
+                            <div class="form-text" id="guruFotoInfo">Otomatis dikecilkan dan disimpan di Google Drive. Saat
+                                mengubah, kosongkan jika foto tidak diganti.</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Tampilan foto</label>
+                            <select id="guruFit" class="form-select">
+                                <option value="cover">Memenuhi kotak (dipotong)</option>
+                                <option value="contain">Utuh (tidak dipotong)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Fokus foto</label>
+                            <select id="guruPosisi" class="form-select">
+                                <option value="">Tengah</option>
+                                <option value="top">Atas</option>
+                                <option value="bottom">Bawah</option>
+                                <option value="center 80%">Agak ke bawah</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3" id="guruLatarWrap" style="display:none;">
+                            <label class="form-label">Warna latar foto</label>
+                            <input type="color" id="guruLatar" class="form-control form-control-color" value="#9B8FC7">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <button type="submit" class="btn btn-success" id="guruSimpan"><i
+                                class="bi bi-check-circle"></i> Simpan</button>
+                        <button type="button" class="btn btn-outline-secondary" id="guruBatal"
+                            style="display:none;">Batal ubah</button>
+                        <span id="guruStatus" class="small"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Daftar Guru &amp; Tendik <span class="badge bg-success" id="guruJumlah"
+                            style="display:none;"></span></h5>
+                    <div class="d-flex gap-2">
+                        <input type="search" id="guruCari" class="form-control form-control-sm"
+                            placeholder="Cari nama / jabatan">
+                        <button class="btn btn-sm btn-outline-success" type="button" id="guruMuatUlang"><i
+                                class="bi bi-arrow-clockwise"></i></button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:80px;">Urutan</th>
+                                <th>Foto</th>
+                                <th>Jabatan</th>
+                                <th>Nama</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="guruBody">
+                            <tr>
+                                <td colspan="5" class="text-muted">Memuat data...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1083,7 +1220,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/admin.js?v=20261215"></script>
+    <script src="js/bawaan.js?v=1"></script>
+    <script src="js/admin.js?v=20261217"></script>
 
 </body>
 

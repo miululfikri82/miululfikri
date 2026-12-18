@@ -1348,13 +1348,13 @@
     <!-- JS -->
     <script src="js/settings.js?v=2"></script>
     <script src="js/main.js"></script>
-    <script src="js/content.js?v=2"></script>
+    <script src="js/content.js?v=3"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             muatBeritaPublik("beritaHomeContainer", 3);
             muatPengumumanHome("pengumumanHomeContainer", 3);
-            muatGaleriPublik("galeriHomeRow", { maks: 3, tombolZoom: true });
-            muatPrestasiPublik("prestasiHomeRow", { maks: 6 });
+            muatGaleriPublik("galeriHomeRow", { maks: 6, tombolZoom: true });
+            muatPrestasiPublik("prestasiHomeRow", { maks: 6, untuk: "beranda" });
         });
     </script>
 

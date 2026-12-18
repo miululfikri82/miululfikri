@@ -957,6 +957,50 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
+/* ============ IMPOR KONTEN BAWAAN (galeri, prestasi, guru) ============
+Data diambil dari js/bawaan.js (dibuat dari isi HTML website). */
+const BAWAAN_DATA = { galeri: () => BAWAAN_GALERI, prestasi: () => BAWAAN_PRESTASI, guru: () => BAWAAN_GURU };
+
+// Backend baru mengembalikan { diimpor, data }; backend lama (belum deploy ulang) mengembalikan array.
+function normalisasiDaftar(res) {
+    if (Array.isArray(res)) return { diimpor: false, data: res };
+    if (res && Array.isArray(res.data)) return { diimpor: !!res.diimpor, data: res.data };
+    throw new Error((res && res.message) || "Respons tidak dikenali. Pastikan Code.gs terbaru sudah di-deploy ulang.");
+}
+
+function perbaruiKotakBawaan(jenis, diimpor) {
+    const box = document.getElementById(jenis + "BawaanBox");
+    if (!box) return;
+    const n = BAWAAN_DATA[jenis]().length;
+    box.querySelector(".bawaan-jumlah").textContent = n;
+    box.querySelector(".bawaan-jumlah-teks").textContent = n;
+    box.style.display = diimpor ? "none" : "";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".bawaan-box").forEach((box) => {
+        const jenis = box.dataset.jenis;
+        const btn = box.querySelector(".bawaan-btn");
+        const st = box.querySelector(".bawaan-status");
+        btn.addEventListener("click", () => {
+            if (!confirm("Impor " + BAWAAN_DATA[jenis]().length + " data bawaan ke daftar ini?\n\nSetelah diimpor, halaman publik hanya menampilkan isi daftar di Admin Panel.")) return;
+            btn.disabled = true;
+            st.innerHTML = '<span class="text-muted">Mengimpor...</span>';
+            postAction({ action: "import_bawaan", kunci: ADMIN_PASSWORD, jenis, items: BAWAAN_DATA[jenis]() })
+                .then((res) => {
+                    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal mengimpor");
+                    st.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${res.ditambah} data diimpor${res.dilewati ? `, ${res.dilewati} sudah ada` : ""}.</span>`;
+                    ({ galeri: muatGaleri, prestasi: muatPrestasi, guru: muatGuru })[jenis]();
+                })
+                .catch((err) => {
+                    const hint = /tidak dikenali/i.test(err.message) ? " Deploy ulang Code.gs terbaru (Deploy > Kelola deployment > Edit > Versi baru)." : "";
+                    st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}${hint}</span>`;
+                })
+                .finally(() => { btn.disabled = false; });
+        });
+    });
+});
+
 /* ============ GALERI FOTO ============ */
 const GALERI_MAKS_FILE = 30;
 const GALERI_MAKS_SISI = 1600; // piksel sisi terpanjang setelah dikecilkan
@@ -1155,13 +1199,14 @@ function muatGaleri() {
     const list = document.getElementById("galeriList");
     list.className = "text-muted";
     list.textContent = "Memuat data...";
-    fetch(`${GOOGLE_SCRIPT_URL}?action=list_galeri`)
+    fetch(`${GOOGLE_SCRIPT_URL}?action=list_galeri&meta=1`)
         .then((res) => {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
         })
-        .then((data) => {
-            if (!Array.isArray(data)) throw new Error((data && data.message) || "Respons tidak dikenali. Pastikan Code.gs terbaru sudah di-deploy ulang.");
+        .then((res) => {
+            const { diimpor, data } = normalisasiDaftar(res);
+            perbaruiKotakBawaan("galeri", diimpor);
             galeriData = data;
             galeriSudahDimuat = true;
             galeriRenderList();
@@ -1216,6 +1261,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("galeriEditTanggal").value = galeriTanggalInput(d.tanggal);
             document.getElementById("galeriEditThumb").src = galeriUrlGambar(d.foto_url, 400);
             document.getElementById("galeriEditStatus").textContent = "";
+            document.getElementById("galeriEditFoto").value = "";
             modal.show();
         } else if (hp) {
             if (!confirm("Hapus foto ini dari galeri? File di Google Drive juga akan dibuang ke tempat sampah.")) return;
@@ -1228,11 +1274,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 .catch((err) => { alert(err.message); hp.disabled = false; });
         }
     });
-    document.getElementById("galeriEditSimpan")?.addEventListener("click", function () {
+    document.getElementById("galeriEditSimpan")?.addEventListener("click", async function () {
         const st = document.getElementById("galeriEditStatus");
         const judul = document.getElementById("galeriEditJudul").value.trim();
         if (!judul) { st.innerHTML = '<span class="text-danger">Judul tidak boleh kosong.</span>'; return; }
         this.disabled = true;
+        let foto = {};
+        const berkas = document.getElementById("galeriEditFoto").files[0];
+        if (berkas) {
+            st.innerHTML = '<span class="text-muted">Memproses foto...</span>';
+            try {
+                const k = await galeriKecilkan(berkas);
+                foto = { foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama };
+            } catch (err) {
+                st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`;
+                this.disabled = false;
+                return;
+            }
+        }
         postAction({
             action: "update_galeri",
             kunci: ADMIN_PASSWORD,
@@ -1240,6 +1299,7 @@ document.addEventListener("DOMContentLoaded", () => {
             judul,
             kategori: document.getElementById("galeriEditKategori").value.trim(),
             tanggal: document.getElementById("galeriEditTanggal").value,
+            ...foto,
         })
             .then((res) => {
                 if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan");
@@ -1262,6 +1322,7 @@ function prestasiReset() {
     document.getElementById("prestasiBatal").style.display = "none";
     document.getElementById("prestasiFotoInfo").textContent = "Foto piala / dokumentasi lomba. Otomatis dikecilkan dan disimpan di Google Drive. Saat mengubah, kosongkan jika foto tidak diganti.";
     document.getElementById("prestasiTahun").value = new Date().getFullYear();
+    document.getElementById("prestasiTampil").value = "semua";
 }
 
 function prestasiRender() {
@@ -1277,8 +1338,8 @@ function prestasiRender() {
         <tr>
             <td>${d.foto_url ? `<img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">` : "-"}</td>
             <td>${galeriEsc(d.tahun)}</td>
-            <td><span class="badge bg-warning text-dark">${galeriEsc(d.peringkat)}</span></td>
-            <td>${galeriEsc(d.judul)}</td>
+            <td>${d.peringkat ? `<span class="badge bg-warning text-dark">${galeriEsc(d.peringkat)}</span>` : "-"}</td>
+            <td>${galeriEsc(d.judul)}${d.tampil && d.tampil !== "semua" ? ` <span class="badge bg-secondary-subtle text-secondary-emphasis">${d.tampil === "ekskul" ? "Ekskul saja" : "Beranda saja"}</span>` : ""}</td>
             <td>${galeriEsc(d.kategori) || "-"}</td>
             <td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-success" data-pr-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i></button>
@@ -1289,10 +1350,11 @@ function prestasiRender() {
 
 function muatPrestasi() {
     const body = document.getElementById("prestasiBody");
-    fetch(`${GOOGLE_SCRIPT_URL}?action=list_prestasi`)
+    fetch(`${GOOGLE_SCRIPT_URL}?action=list_prestasi&meta=1`)
         .then((r) => r.json())
-        .then((data) => {
-            if (!Array.isArray(data)) throw new Error(data.message || "Respons tidak valid");
+        .then((res) => {
+            const { diimpor, data } = normalisasiDaftar(res);
+            perbaruiKotakBawaan("prestasi", diimpor);
             prestasiData = data;
             prestasiSudahDimuat = true;
             prestasiRender();
@@ -1318,6 +1380,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const st = document.getElementById("prestasiStatus");
         const btn = document.getElementById("prestasiSimpan");
         const id = document.getElementById("prestasiId").value;
+        const tampil = document.getElementById("prestasiTampil").value;
+        if (!document.getElementById("prestasiPeringkat").value.trim() && tampil !== "ekskul") {
+            st.innerHTML = '<span class="text-danger">Peringkat wajib diisi (boleh kosong hanya jika tampil di Ekstrakurikuler saja).</span>';
+            return;
+        }
         btn.disabled = true;
         st.innerHTML = '<span class="text-muted">Menyimpan...</span>';
         let foto = {};
@@ -1341,6 +1408,7 @@ document.addEventListener("DOMContentLoaded", () => {
             tahun: document.getElementById("prestasiTahun").value,
             kategori: document.getElementById("prestasiKategori").value,
             ikon: document.getElementById("prestasiIkon").value,
+            tampil: tampil,
             deskripsi: document.getElementById("prestasiDeskripsi").value,
         }, foto))
             .then((res) => {
@@ -1365,6 +1433,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("prestasiTahun").value = d.tahun || "";
             document.getElementById("prestasiKategori").value = d.kategori || "";
             document.getElementById("prestasiIkon").value = d.ikon || "trophy-fill";
+            document.getElementById("prestasiTampil").value = d.tampil || "semua";
             document.getElementById("prestasiDeskripsi").value = d.deskripsi || "";
             document.getElementById("prestasiJudulForm").textContent = "Ubah Prestasi";
             document.getElementById("prestasiFotoInfo").textContent = d.foto_url ? "Sudah ada foto. Pilih file baru hanya jika ingin menggantinya." : "Belum ada foto.";
@@ -1378,6 +1447,180 @@ document.addEventListener("DOMContentLoaded", () => {
                     muatPrestasi();
                 })
                 .catch((err) => alert(err.message));
+        }
+    });
+});
+
+/* ============ GURU & TENAGA KEPENDIDIKAN ============ */
+let guruData = [];
+let guruSudahDimuat = false;
+let guruTimerUrutan = null;
+
+function guruReset() {
+    document.getElementById("formGuru").reset();
+    document.getElementById("guruId").value = "";
+    document.getElementById("guruJudulForm").textContent = "Tambah Guru / Tenaga Kependidikan";
+    document.getElementById("guruBatal").style.display = "none";
+    document.getElementById("guruFotoInfo").textContent = "Otomatis dikecilkan dan disimpan di Google Drive. Saat mengubah, kosongkan jika foto tidak diganti.";
+    guruTampilkanLatar();
+}
+
+function guruTampilkanLatar() {
+    document.getElementById("guruLatarWrap").style.display = document.getElementById("guruFit").value === "contain" ? "" : "none";
+}
+
+function guruRender() {
+    const body = document.getElementById("guruBody");
+    const jumlah = document.getElementById("guruJumlah");
+    const q = (document.getElementById("guruCari").value || "").trim().toLowerCase();
+    jumlah.style.display = guruData.length ? "" : "none";
+    jumlah.textContent = guruData.length;
+    if (!guruData.length) {
+        body.innerHTML = '<tr><td colspan="5" class="text-muted">Belum ada data guru. Tambahkan lewat formulir di atas.</td></tr>';
+        return;
+    }
+    const baris = guruData
+        .map((d, i) => ({ d, i }))
+        .filter(({ d }) => !q || String(d.nama || "").toLowerCase().includes(q) || String(d.jabatan || "").toLowerCase().includes(q));
+    if (!baris.length) {
+        body.innerHTML = '<tr><td colspan="5" class="text-muted">Tidak ada yang cocok.</td></tr>';
+        return;
+    }
+    body.innerHTML = baris.map(({ d, i }) => `
+        <tr>
+            <td class="text-nowrap">
+                <span class="text-muted me-1">${i + 1}</span>
+                ${q ? "" : `<button class="btn btn-sm btn-outline-secondary py-0 px-1" data-gu-naik="${galeriEsc(d.id)}" ${i === 0 ? "disabled" : ""} aria-label="Naikkan"><i class="bi bi-arrow-up"></i></button>
+                <button class="btn btn-sm btn-outline-secondary py-0 px-1" data-gu-turun="${galeriEsc(d.id)}" ${i === guruData.length - 1 ? "disabled" : ""} aria-label="Turunkan"><i class="bi bi-arrow-down"></i></button>`}
+            </td>
+            <td>${d.foto_url ? `<img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:44px;height:44px;object-fit:cover;object-position:top;border-radius:50%;">` : "-"}</td>
+            <td>${galeriEsc(d.jabatan)}</td>
+            <td>${galeriEsc(d.nama)}</td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-success" data-gu-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" data-gu-hapus="${galeriEsc(d.id)}"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`).join("");
+}
+
+function muatGuru() {
+    const body = document.getElementById("guruBody");
+    fetch(`${GOOGLE_SCRIPT_URL}?action=list_guru&meta=1`)
+        .then((r) => r.json())
+        .then((res) => {
+            const { diimpor, data } = normalisasiDaftar(res);
+            perbaruiKotakBawaan("guru", diimpor);
+            guruData = data;
+            guruSudahDimuat = true;
+            guruRender();
+        })
+        .catch((err) => {
+            body.innerHTML = `<tr><td colspan="5" class="text-danger">Gagal memuat: ${galeriEsc(err.message)}</td></tr>`;
+        });
+}
+
+// pindah urutan: perubahan tampil langsung, disimpan ke server setelah jeda singkat
+function guruPindah(id, arah) {
+    const i = guruData.findIndex((x) => String(x.id) === id);
+    const j = i + arah;
+    if (i < 0 || j < 0 || j >= guruData.length) return;
+    [guruData[i], guruData[j]] = [guruData[j], guruData[i]];
+    guruRender();
+    clearTimeout(guruTimerUrutan);
+    guruTimerUrutan = setTimeout(() => {
+        postAction({ action: "reorder_guru", kunci: ADMIN_PASSWORD, ids: guruData.map((x) => x.id) })
+            .then((res) => { if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan urutan"); })
+            .catch((err) => { alert(err.message); muatGuru(); });
+    }, 700);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("formGuru");
+    if (!form) return;
+    guruReset();
+
+    document.querySelector('#adminTabs [data-tab="tabGuru"]')?.addEventListener("click", () => {
+        if (!guruSudahDimuat) muatGuru();
+    });
+    document.getElementById("guruMuatUlang").addEventListener("click", muatGuru);
+    document.getElementById("guruCari").addEventListener("input", guruRender);
+    document.getElementById("guruBatal").addEventListener("click", guruReset);
+    document.getElementById("guruFit").addEventListener("change", guruTampilkanLatar);
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const st = document.getElementById("guruStatus");
+        const btn = document.getElementById("guruSimpan");
+        const id = document.getElementById("guruId").value;
+        btn.disabled = true;
+        st.innerHTML = '<span class="text-muted">Menyimpan...</span>';
+        let foto = {};
+        const berkas = document.getElementById("guruFoto").files[0];
+        try {
+            if (berkas) {
+                const k = await galeriKecilkan(berkas);
+                foto = { foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama };
+            }
+        } catch (err) {
+            st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`;
+            btn.disabled = false;
+            return;
+        }
+        const fit = document.getElementById("guruFit").value;
+        postAction(Object.assign({
+            action: id ? "update_guru" : "add_guru",
+            kunci: ADMIN_PASSWORD,
+            id: id,
+            jabatan: document.getElementById("guruJabatan").value,
+            nama: document.getElementById("guruNama").value,
+            bio: document.getElementById("guruBio").value,
+            foto_fit: fit,
+            foto_posisi: document.getElementById("guruPosisi").value,
+            foto_latar: fit === "contain" ? document.getElementById("guruLatar").value : "",
+        }, foto))
+            .then((res) => {
+                if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan");
+                st.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill"></i> Tersimpan.</span>';
+                guruReset();
+                muatGuru();
+            })
+            .catch((err) => { st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`; })
+            .finally(() => { btn.disabled = false; });
+    });
+
+    document.getElementById("guruBody").addEventListener("click", (e) => {
+        const ed = e.target.closest("[data-gu-edit]");
+        const hp = e.target.closest("[data-gu-hapus]");
+        const naik = e.target.closest("[data-gu-naik]");
+        const turun = e.target.closest("[data-gu-turun]");
+        if (naik) return guruPindah(naik.dataset.guNaik, -1);
+        if (turun) return guruPindah(turun.dataset.guTurun, 1);
+        if (ed) {
+            const d = guruData.find((x) => String(x.id) === ed.dataset.guEdit);
+            if (!d) return;
+            document.getElementById("guruId").value = d.id;
+            document.getElementById("guruJabatan").value = d.jabatan || "";
+            document.getElementById("guruNama").value = d.nama || "";
+            document.getElementById("guruBio").value = d.bio || "";
+            document.getElementById("guruFit").value = d.foto_fit === "contain" ? "contain" : "cover";
+            document.getElementById("guruPosisi").value = ["top", "bottom", "center 80%"].includes(d.foto_posisi) ? d.foto_posisi : "";
+            document.getElementById("guruLatar").value = /^#[0-9a-fA-F]{6}$/.test(d.foto_latar || "") ? d.foto_latar : "#9B8FC7";
+            document.getElementById("guruFoto").value = "";
+            document.getElementById("guruJudulForm").textContent = "Ubah Data Guru";
+            document.getElementById("guruFotoInfo").textContent = d.foto_url ? "Sudah ada foto. Pilih file baru hanya jika ingin menggantinya." : "Belum ada foto.";
+            document.getElementById("guruBatal").style.display = "";
+            guruTampilkanLatar();
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (hp) {
+            const d = guruData.find((x) => String(x.id) === hp.dataset.guHapus);
+            if (!confirm(`Hapus ${d ? d.nama : "data ini"} dari daftar guru?`)) return;
+            hp.disabled = true;
+            postAction({ action: "delete_guru", kunci: ADMIN_PASSWORD, id: hp.dataset.guHapus })
+                .then((res) => {
+                    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menghapus");
+                    muatGuru();
+                })
+                .catch((err) => { alert(err.message); hp.disabled = false; });
         }
     });
 });

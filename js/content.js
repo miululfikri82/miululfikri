@@ -184,24 +184,46 @@ function renderGaleriItem(d, denganTombolZoom) {
     `;
 }
 
-// Menambahkan foto dari admin di awal baris galeri.
-// Foto bawaan yang sudah tertanam di HTML TIDAK dihapus; foto dari admin ditaruh di depannya.
-// opsi.maks  : batasi jumlah foto dari admin yang ditambahkan (dipakai di beranda)
-// opsi.tombolZoom : tampilkan tombol kaca pembesar (gaya beranda)
+// Ambil daftar dari Apps Script. Hasil: { diimpor, data }.
+// diimpor = true berarti konten bawaan HTML sudah dipindahkan ke Google Sheet lewat Admin Panel
+// (tombol "Impor Konten Bawaan"), jadi halaman hanya menampilkan data dari Sheet.
+// Backend lama (belum di-deploy ulang) mengembalikan array biasa => diimpor = false.
+function ambilDaftarKonten(action) {
+    return fetch(`${CONTENT_SCRIPT_URL}?action=${action}&meta=1`)
+        .then((res) => res.json())
+        .then((res) => {
+            if (Array.isArray(res)) return { diimpor: false, data: res };
+            if (res && Array.isArray(res.data)) return { diimpor: !!res.diimpor, data: res.data };
+            throw new Error("Format data tidak dikenali");
+        });
+}
+
+function pesanKontenKosong(teks) {
+    return `<div class="col-12 text-center text-muted">${escapeHtml(teks)}</div>`;
+}
+
+// Sebelum diimpor : foto dari admin ditaruh di depan, foto bawaan HTML tetap tampil.
+// Sesudah diimpor : seluruh isi diganti data dari Sheet (bisa diubah/dihapus dari admin).
+// Jika Sheet gagal dimuat, foto bawaan HTML tetap tampil sebagai cadangan.
+// opsi.maks : batasi jumlah foto ; opsi.tombolZoom : tampilkan tombol kaca pembesar (gaya beranda)
 function muatGaleriPublik(rowId, opsi) {
     opsi = opsi || {};
     const row = document.getElementById(rowId);
     if (!row) return Promise.resolve();
     if (CONTENT_SCRIPT_URL.includes("PASTE_URL")) return Promise.resolve();
 
-    return fetch(`${CONTENT_SCRIPT_URL}?action=list_galeri`)
-        .then((res) => res.json())
-        .then((data) => {
-            if (!Array.isArray(data) || !data.length) return;
+    return ambilDaftarKonten("list_galeri")
+        .then(({ diimpor, data }) => {
             const valid = data.filter((d) => d.foto_url);
             const items = opsi.maks ? valid.slice(0, opsi.maks) : valid;
+            const html = items.map((d) => renderGaleriItem(d, opsi.tombolZoom)).join("");
+            if (diimpor) {
+                row.innerHTML = html || pesanKontenKosong("Belum ada foto galeri.");
+                return;
+            }
+            if (!items.length) return;
             row.querySelectorAll(".galeri-dinamis").forEach((el) => el.remove());
-            row.insertAdjacentHTML("afterbegin", items.map((d) => renderGaleriItem(d, opsi.tombolZoom)).join(""));
+            row.insertAdjacentHTML("afterbegin", html);
         })
         .catch(() => { /* gagal memuat: tampilkan foto bawaan saja */ });
 }
@@ -312,23 +334,82 @@ function renderPrestasiItem(d) {
                     <h5>${escapeHtml(d.kategori || d.judul)}</h5>
                 </div>
                 ${d.foto_url ? `<img src="${escapeHtml(ubahLinkGambar(d.foto_url, 600))}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;" onerror="this.remove()">` : ""}
-                <p><strong>${escapeHtml(d.peringkat)}</strong> ${escapeHtml(d.judul)}${d.tahun ? ` (${escapeHtml(d.tahun)})` : ""}.${d.deskripsi ? " " + escapeHtml(d.deskripsi) : ""}</p>
+                <p>${d.peringkat ? `<strong>${escapeHtml(d.peringkat)}</strong> ` : ""}${escapeHtml(d.judul)}${d.tahun ? ` (${escapeHtml(d.tahun)})` : ""}.${d.deskripsi ? " " + escapeHtml(d.deskripsi) : ""}</p>
             </div>
         </div>`;
 }
 
-// opsi.maks : batasi jumlah prestasi dari admin ; opsi.gaya : "kartu" (default) atau "ringkas"
+// opsi.maks : batasi jumlah prestasi ; opsi.gaya : "kartu" (default) atau "ringkas"
+// opsi.untuk : "beranda" atau "ekskul" (prestasi bertanda "semua" tampil di keduanya)
 function muatPrestasiPublik(containerId, opsi) {
     opsi = opsi || {};
     const el = document.getElementById(containerId);
     if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return;
-    fetch(`${CONTENT_SCRIPT_URL}?action=list_prestasi`)
-        .then((res) => res.json())
-        .then((data) => {
-            if (!Array.isArray(data) || !data.length) return;
-            const items = opsi.maks ? data.slice(0, opsi.maks) : data;
+    ambilDaftarKonten("list_prestasi")
+        .then(({ diimpor, data }) => {
+            const cocok = data.filter((d) => {
+                const t = d.tampil || "semua";
+                return t === "semua" || !opsi.untuk || t === opsi.untuk;
+            });
+            const items = opsi.maks ? cocok.slice(0, opsi.maks) : cocok;
+            const html = items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join("");
+            if (diimpor) {
+                el.innerHTML = html || pesanKontenKosong("Belum ada prestasi.");
+                return;
+            }
+            if (!items.length) return;
             el.querySelectorAll(".prestasi-dinamis").forEach((x) => x.remove());
-            el.insertAdjacentHTML("afterbegin", items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join(""));
+            el.insertAdjacentHTML("afterbegin", html);
+        })
+        .catch(() => { /* gagal memuat: pakai isi bawaan */ });
+}
+
+/*=========================================
+GURU & TENAGA KEPENDIDIKAN (dikelola dari Admin > Kelola Guru)
+Dipakai di: guru.html
+=========================================*/
+
+function gayaFotoGuru(d) {
+    const p = [];
+    if (d.foto_fit === "contain" || d.foto_fit === "cover") p.push("object-fit:" + d.foto_fit);
+    if (["top", "center", "bottom", "center 80%"].includes(d.foto_posisi)) p.push("object-position:" + d.foto_posisi);
+    if (/^#[0-9a-fA-F]{6}$/.test(d.foto_latar || "")) p.push("background-color:" + d.foto_latar);
+    return p.join(";");
+}
+
+function renderGuruCard(d) {
+    const foto = ubahLinkGambar(d.foto_url, 800) || "assets/img/logo.png";
+    const gaya = gayaFotoGuru(d);
+    const bio = escapeHtml(d.bio).replace(/\r?\n/g, "<br>");
+    return `
+        <div class="col-lg-4 col-md-6 guru-dinamis">
+            <div class="guru-card">
+                <img src="${escapeHtml(foto)}" alt="Foto ${escapeHtml(d.nama)}" loading="lazy"${gaya ? ` style="${gaya}"` : ""}
+                    onerror="this.onerror=null;this.src='assets/img/logo.png';">
+                <div class="guru-body">
+                    <span class="jabatan">${escapeHtml(d.jabatan)}</span>
+                    <h5>${escapeHtml(d.nama)}</h5>
+                    ${bio ? `<p class="small text-muted mb-0">${bio}</p>` : ""}
+                </div>
+            </div>
+        </div>`;
+}
+
+// Sebelum diimpor : guru dari admin ditambahkan di akhir daftar bawaan HTML.
+// Sesudah diimpor : seluruh isi diganti data dari Sheet.
+function muatGuruPublik(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return;
+    ambilDaftarKonten("list_guru")
+        .then(({ diimpor, data }) => {
+            const html = data.filter((d) => d.nama).map(renderGuruCard).join("");
+            if (diimpor) {
+                el.innerHTML = html || pesanKontenKosong("Belum ada data guru.");
+                return;
+            }
+            if (!html) return;
+            el.querySelectorAll(".guru-dinamis").forEach((x) => x.remove());
+            el.insertAdjacentHTML("beforeend", html);
         })
         .catch(() => { /* gagal memuat: pakai isi bawaan */ });
 }
