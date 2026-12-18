@@ -903,11 +903,17 @@ function doPost(e) {
   if (action === "add_berita") {
     return addBerita(body);
   }
+  if (action === "update_berita") {
+    return updateBerita(body);
+  }
   if (action === "delete_berita") {
     return deleteRow("Berita", body.id);
   }
   if (action === "add_pengumuman") {
     return addPengumuman(body);
+  }
+  if (action === "update_pengumuman") {
+    return updatePengumuman(body);
   }
   if (action === "delete_pengumuman") {
     return deleteRow("Pengumuman", body.id);
@@ -1065,14 +1071,59 @@ function addBerita(body) {
   return jsonOutput({ result: "success", id: id, gambar_url: gambarUrl });
 }
 
+// Isi satu sel berdasarkan nama kolom pada baris tertentu
+function setCellByHeader(sh, row, headers, kolom, nilai) {
+  var idx = headers.indexOf(kolom);
+  if (idx === -1) return;
+  sh.getRange(row, idx + 1).setValue(nilai);
+}
+
+// Ubah berita yang sudah ada. Gambar: kirim gambar_base64 untuk mengganti,
+// hapus_gambar = true untuk menghapus, atau biarkan kosong agar gambar lama dipertahankan.
+function updateBerita(body) {
+  var sh = sheet("Berita");
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Berita tidak ditemukan" });
+  var headers = ensureColumns(sh, ["id", "tanggal", "judul", "isi", "gambar_url"]);
+  if (body.tanggal) setCellByHeader(sh, row, headers, "tanggal", body.tanggal);
+  setCellByHeader(sh, row, headers, "judul", body.judul || "");
+  setCellByHeader(sh, row, headers, "isi", body.isi || "");
+  var gambarUrl = null;
+  if (body.gambar_base64) {
+    var urlUpload = simpanGambarBerita(body.gambar_base64, body.gambar_nama, body.gambar_mime);
+    if (urlUpload) gambarUrl = urlUpload;
+  } else if (body.hapus_gambar) {
+    gambarUrl = "";
+  }
+  if (gambarUrl !== null) setCellByHeader(sh, row, headers, "gambar_url", gambarUrl);
+  return jsonOutput({ result: "success", id: body.id, gambar_url: gambarUrl });
+}
+
+var PENGUMUMAN_KOLOM = ["id", "tanggal", "judul", "isi", "kategori", "penting"];
+
 function addPengumuman(body) {
   var sh = sheet("Pengumuman");
-  if (sh.getLastRow() === 0) {
-    sh.appendRow(["id", "tanggal", "judul", "isi"]);
-  }
+  var headers = ensureColumns(sh, PENGUMUMAN_KOLOM);
   var id = Utilities.getUuid();
-  sh.appendRow([id, body.tanggal || new Date(), body.judul, body.isi]);
+  var data = {
+    id: id, tanggal: body.tanggal || new Date(), judul: body.judul, isi: body.isi,
+    kategori: body.kategori || "Umum", penting: body.penting ? "Ya" : ""
+  };
+  sh.appendRow(headers.map(function (h) { return data.hasOwnProperty(h) ? data[h] : ""; }));
   return jsonOutput({ result: "success", id: id });
+}
+
+function updatePengumuman(body) {
+  var sh = sheet("Pengumuman");
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Pengumuman tidak ditemukan" });
+  var headers = ensureColumns(sh, PENGUMUMAN_KOLOM);
+  if (body.tanggal) setCellByHeader(sh, row, headers, "tanggal", body.tanggal);
+  setCellByHeader(sh, row, headers, "judul", body.judul || "");
+  setCellByHeader(sh, row, headers, "isi", body.isi || "");
+  setCellByHeader(sh, row, headers, "kategori", body.kategori || "Umum");
+  setCellByHeader(sh, row, headers, "penting", body.penting ? "Ya" : "");
+  return jsonOutput({ result: "success", id: body.id });
 }
 
 function deleteRow(sheetName, id) {

@@ -182,32 +182,113 @@ function ubahLinkGambarAdmin(url) {
     return `https://lh3.googleusercontent.com/d/${fileId}=w200`;
 }
 
+// ---- Helper umum untuk daftar & form edit ----
+function escHtml(t) {
+    return String(t === null || t === undefined ? "" : t)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Ubah nilai tanggal dari server (bisa berupa ISO "2026-12-17T17:00:00.000Z") jadi "yyyy-MM-dd"
+// untuk <input type="date">, memakai zona waktu browser agar sama dengan tampilan di website.
+function keInputTanggal(str) {
+    if (!str) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const d = new Date(str);
+    if (isNaN(d)) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function tanggalIndo(str) {
+    const d = new Date(str);
+    if (!str || isNaN(d)) return str || "";
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function ringkasTeks(t, maks) {
+    const x = String(t || "").replace(/\s+/g, " ").trim();
+    return x.length > maks ? x.slice(0, maks).trim() + "…" : x;
+}
+
+let beritaCache = [];
+let beritaEditId = null;
+
 function muatBerita() {
     fetch(`${GOOGLE_SCRIPT_URL}?action=list_berita`)
         .then((res) => res.json())
         .then((data) => {
+            beritaCache = data || [];
             const list = document.getElementById("beritaList");
-            if (!data.length) {
+            if (!beritaCache.length) {
                 list.innerHTML = '<p class="text-muted mb-0">Belum ada berita.</p>';
                 return;
             }
-            list.innerHTML = data
+            list.innerHTML = beritaCache
                 .map((d) => `
-                    <div class="d-flex justify-content-between align-items-start border-bottom py-2">
+                    <div class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2 ${String(d.id) === String(beritaEditId) ? "bg-warning-subtle" : ""}">
                         ${d.gambar_url
-                        ? `<img src="${ubahLinkGambarAdmin(d.gambar_url)}" style="width:70px;height:50px;object-fit:cover;border-radius:6px;" class="me-3" onerror="this.style.display='none';">`
+                        ? `<img src="${escHtml(ubahLinkGambarAdmin(d.gambar_url))}" style="width:70px;height:50px;object-fit:cover;border-radius:6px;" class="me-1" onerror="this.style.display='none';">`
                         : ""
                     }
                         <div class="flex-grow-1">
-                            <small class="text-success">${d.tanggal || ""}</small>
-                            <h6 class="mb-1">${d.judul}</h6>
-                            <p class="small mb-0">${d.isi}</p>
+                            <small class="text-success">${escHtml(tanggalIndo(d.tanggal))}</small>
+                            <h6 class="mb-1">${escHtml(d.judul)}</h6>
+                            <p class="small mb-0 text-muted">${escHtml(ringkasTeks(d.isi, 160))}</p>
                         </div>
-                        <button class="btn btn-sm btn-outline-danger" onclick="hapusBerita('${d.id}')"><i class="bi bi-trash"></i></button>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            <button class="btn btn-sm btn-outline-primary" title="Edit" onclick="editBerita('${escHtml(d.id)}')"><i class="bi bi-pencil-square"></i> Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" title="Hapus" onclick="hapusBerita('${escHtml(d.id)}')"><i class="bi bi-trash"></i></button>
+                        </div>
                     </div>
                 `)
                 .join("");
         });
+}
+
+// Masuk ke mode edit: isi form dengan data berita yang dipilih
+function editBerita(id) {
+    const d = beritaCache.find((x) => String(x.id) === String(id));
+    if (!d) return;
+    const form = document.getElementById("formBerita");
+    beritaEditId = d.id;
+    form.tanggal.value = keInputTanggal(d.tanggal);
+    form.judul.value = d.judul || "";
+    form.isi.value = d.isi || "";
+    document.getElementById("beritaGambarFile").value = "";
+    document.getElementById("beritaGambarPreview").textContent = "";
+    document.getElementById("beritaHapusGambar").checked = false;
+
+    const blok = document.getElementById("beritaGambarSaatIni");
+    if (d.gambar_url) {
+        document.getElementById("beritaGambarSaatIniImg").src = ubahLinkGambarAdmin(d.gambar_url);
+        blok.classList.remove("d-none");
+    } else {
+        blok.classList.add("d-none");
+    }
+
+    document.getElementById("formBeritaTitle").textContent = "Edit Berita";
+    document.getElementById("beritaEditBanner").classList.remove("d-none");
+    document.getElementById("btnSimpanBerita").innerHTML = '<i class="bi bi-save"></i> Simpan Perubahan';
+    document.getElementById("btnBatalBerita").classList.remove("d-none");
+    muatBerita(); // sorot baris yang sedang diedit
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function keluarModeEditBerita() {
+    beritaEditId = null;
+    document.getElementById("formBerita").reset();
+    document.getElementById("beritaGambarPreview").textContent = "";
+    document.getElementById("beritaGambarSaatIni").classList.add("d-none");
+    document.getElementById("formBeritaTitle").textContent = "Tambah Berita Baru";
+    document.getElementById("beritaEditBanner").classList.add("d-none");
+    document.getElementById("btnSimpanBerita").innerHTML = '<i class="bi bi-plus-circle"></i> Tambah Berita';
+    document.getElementById("btnBatalBerita").classList.add("d-none");
+}
+
+function batalEditBerita() {
+    keluarModeEditBerita();
+    muatBerita();
 }
 
 // Baca file gambar sebagai base64 (tanpa prefix "data:...;base64,")
@@ -245,84 +326,163 @@ document.getElementById("formBerita")?.addEventListener("submit", function (e) {
     const data = new FormData(form);
     const fileInput = document.getElementById("beritaGambarFile");
     const file = fileInput && fileInput.files && fileInput.files[0];
-    const submitBtn = form.querySelector('button[type="submit"]');
+    const sedangEdit = !!beritaEditId;
+    const submitBtn = document.getElementById("btnSimpanBerita");
     const originalHtml = submitBtn.innerHTML;
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
 
     bacaFileBase64Admin(file)
         .then((base64) => {
-            return postAction({
-                action: "add_berita",
+            const payload = {
+                action: sedangEdit ? "update_berita" : "add_berita",
                 tanggal: data.get("tanggal"),
                 judul: data.get("judul"),
                 isi: data.get("isi"),
                 gambar_base64: base64,
                 gambar_nama: file ? file.name : "",
                 gambar_mime: file ? file.type : "",
-            });
+            };
+            if (sedangEdit) {
+                payload.id = beritaEditId;
+                payload.hapus_gambar = document.getElementById("beritaHapusGambar").checked;
+            }
+            return postAction(payload);
         })
-        .then(() => {
-            form.reset();
-            document.getElementById("beritaGambarPreview").textContent = "";
+        .then((res) => {
+            if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal");
+            keluarModeEditBerita();
             muatBerita();
+            alert(sedangEdit ? "Berita berhasil diperbarui." : "Berita berhasil ditambahkan.");
         })
-        .catch(() => {
-            alert("Gagal menyimpan berita. Coba lagi.");
+        .catch((err) => {
+            alert("Gagal menyimpan berita. " + (err && err.message ? err.message : "Coba lagi.") +
+                "\n\nJika baru memperbarui website, pastikan Code.gs sudah di-deploy ulang (Versi baru).");
         })
         .finally(() => {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = originalHtml;
+            if (!sedangEdit || beritaEditId) submitBtn.innerHTML = originalHtml;
         });
 });
 
 function hapusBerita(id) {
     if (!confirm("Hapus berita ini?")) return;
-    postAction({ action: "delete_berita", id: id }).then(() => muatBerita());
+    postAction({ action: "delete_berita", id: id }).then(() => {
+        if (String(beritaEditId) === String(id)) keluarModeEditBerita();
+        muatBerita();
+    });
 }
 
 /* ============ PENGUMUMAN ============ */
+let pengumumanCache = [];
+let pengumumanEditId = null;
+
 function muatPengumuman() {
     fetch(`${GOOGLE_SCRIPT_URL}?action=list_pengumuman`)
         .then((res) => res.json())
         .then((data) => {
+            pengumumanCache = data || [];
             const list = document.getElementById("pengumumanList");
-            if (!data.length) {
+            if (!pengumumanCache.length) {
                 list.innerHTML = '<p class="text-muted mb-0">Belum ada pengumuman.</p>';
                 return;
             }
-            list.innerHTML = data
+            list.innerHTML = pengumumanCache
                 .map((d) => `
-                    <div class="d-flex justify-content-between align-items-start border-bottom py-2">
-                        <div>
-                            <small class="text-success">${d.tanggal || ""}</small>
-                            <h6 class="mb-1">${d.judul}</h6>
-                            <p class="small mb-0">${d.isi}</p>
+                    <div class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2 ${String(d.id) === String(pengumumanEditId) ? "bg-warning-subtle" : ""}">
+                        <div class="flex-grow-1">
+                            <small class="text-success">${escHtml(tanggalIndo(d.tanggal))}</small>
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">${escHtml(d.kategori || "Umum")}</span>
+                            ${d.penting ? '<span class="badge bg-danger ms-1"><i class="bi bi-pin-angle-fill"></i> Penting</span>' : ""}
+                            <h6 class="mb-1 mt-1">${escHtml(d.judul)}</h6>
+                            <p class="small mb-0 text-muted">${escHtml(ringkasTeks(d.isi, 160))}</p>
                         </div>
-                        <button class="btn btn-sm btn-outline-danger" onclick="hapusPengumuman('${d.id}')"><i class="bi bi-trash"></i></button>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            <button class="btn btn-sm btn-outline-primary" title="Edit" onclick="editPengumuman('${escHtml(d.id)}')"><i class="bi bi-pencil-square"></i> Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" title="Hapus" onclick="hapusPengumuman('${escHtml(d.id)}')"><i class="bi bi-trash"></i></button>
+                        </div>
                     </div>
                 `)
                 .join("");
         });
 }
 
+function editPengumuman(id) {
+    const d = pengumumanCache.find((x) => String(x.id) === String(id));
+    if (!d) return;
+    const form = document.getElementById("formPengumuman");
+    pengumumanEditId = d.id;
+    form.tanggal.value = keInputTanggal(d.tanggal);
+    form.judul.value = d.judul || "";
+    form.isi.value = d.isi || "";
+    form.kategori.value = d.kategori || "Umum";
+    if (form.kategori.value !== (d.kategori || "Umum")) form.kategori.value = "Umum";
+    document.getElementById("pengumumanPenting").checked = !!d.penting;
+
+    document.getElementById("formPengumumanTitle").textContent = "Edit Pengumuman";
+    document.getElementById("pengumumanEditBanner").classList.remove("d-none");
+    document.getElementById("btnSimpanPengumuman").innerHTML = '<i class="bi bi-save"></i> Simpan Perubahan';
+    document.getElementById("btnBatalPengumuman").classList.remove("d-none");
+    muatPengumuman();
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function keluarModeEditPengumuman() {
+    pengumumanEditId = null;
+    document.getElementById("formPengumuman").reset();
+    document.getElementById("formPengumumanTitle").textContent = "Tambah Pengumuman Baru";
+    document.getElementById("pengumumanEditBanner").classList.add("d-none");
+    document.getElementById("btnSimpanPengumuman").innerHTML = '<i class="bi bi-plus-circle"></i> Tambah Pengumuman';
+    document.getElementById("btnBatalPengumuman").classList.add("d-none");
+}
+
+function batalEditPengumuman() {
+    keluarModeEditPengumuman();
+    muatPengumuman();
+}
+
 document.getElementById("formPengumuman")?.addEventListener("submit", function (e) {
     e.preventDefault();
     const data = new FormData(this);
-    postAction({
-        action: "add_pengumuman",
+    const sedangEdit = !!pengumumanEditId;
+    const submitBtn = document.getElementById("btnSimpanPengumuman");
+    const originalHtml = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menyimpan...';
+
+    const payload = {
+        action: sedangEdit ? "update_pengumuman" : "add_pengumuman",
         tanggal: data.get("tanggal"),
         judul: data.get("judul"),
         isi: data.get("isi"),
-    }).then(() => {
-        this.reset();
-        muatPengumuman();
-    });
+        kategori: data.get("kategori"),
+        penting: document.getElementById("pengumumanPenting").checked,
+    };
+    if (sedangEdit) payload.id = pengumumanEditId;
+
+    postAction(payload)
+        .then((res) => {
+            if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal");
+            keluarModeEditPengumuman();
+            muatPengumuman();
+            alert(sedangEdit ? "Pengumuman berhasil diperbarui." : "Pengumuman berhasil ditambahkan.");
+        })
+        .catch((err) => {
+            alert("Gagal menyimpan pengumuman. " + (err && err.message ? err.message : "Coba lagi.") +
+                "\n\nJika baru memperbarui website, pastikan Code.gs sudah di-deploy ulang (Versi baru).");
+        })
+        .finally(() => {
+            submitBtn.disabled = false;
+            if (!sedangEdit || pengumumanEditId) submitBtn.innerHTML = originalHtml;
+        });
 });
 
 function hapusPengumuman(id) {
     if (!confirm("Hapus pengumuman ini?")) return;
-    postAction({ action: "delete_pengumuman", id: id }).then(() => muatPengumuman());
+    postAction({ action: "delete_pengumuman", id: id }).then(() => {
+        if (String(pengumumanEditId) === String(id)) keluarModeEditPengumuman();
+        muatPengumuman();
+    });
 }
 
 /* ============ RINCIAN BIAYA MASUK ============ */

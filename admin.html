@@ -275,7 +275,11 @@
         <!-- ===== TAB: KELOLA BERITA ===== -->
         <div id="tabBerita" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4">
-                <h5 class="fw-bold mb-3">Tambah Berita Baru</h5>
+                <h5 class="fw-bold mb-3" id="formBeritaTitle">Tambah Berita Baru</h5>
+                <div id="beritaEditBanner" class="alert alert-warning py-2 small d-none">
+                    <i class="bi bi-pencil-square"></i> Anda sedang <strong>mengedit</strong> berita. Klik
+                    <em>Batal</em> untuk kembali menambah berita baru.
+                </div>
                 <form id="formBerita">
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -297,10 +301,25 @@
                             <input type="file" name="gambar_file" id="beritaGambarFile" class="form-control"
                                 accept="image/*">
                             <div id="beritaGambarPreview" class="small text-success mt-1"></div>
+                            <!-- Muncul saat mengedit berita yang sudah punya gambar -->
+                            <div id="beritaGambarSaatIni" class="d-none mt-2 d-flex align-items-center gap-3">
+                                <img id="beritaGambarSaatIniImg" alt="Gambar saat ini"
+                                    style="width:110px;height:72px;object-fit:cover;border-radius:8px;">
+                                <div class="small">
+                                    <div class="text-muted">Gambar saat ini. Pilih file baru di atas untuk menggantinya.
+                                    </div>
+                                    <div class="form-check mt-1">
+                                        <input class="form-check-input" type="checkbox" id="beritaHapusGambar">
+                                        <label class="form-check-label" for="beritaHapusGambar">Hapus gambar ini</label>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-success mt-3"><i class="bi bi-plus-circle"></i> Tambah
-                        Berita</button>
+                    <button type="submit" class="btn btn-success mt-3" id="btnSimpanBerita"><i
+                            class="bi bi-plus-circle"></i> Tambah Berita</button>
+                    <button type="button" class="btn btn-outline-secondary mt-3 ms-1 d-none" id="btnBatalBerita"
+                        onclick="batalEditBerita()">Batal</button>
                 </form>
             </div>
             <div class="admin-card">
@@ -316,7 +335,11 @@
         <!-- ===== TAB: KELOLA PENGUMUMAN ===== -->
         <div id="tabPengumuman" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4">
-                <h5 class="fw-bold mb-3">Tambah Pengumuman Baru</h5>
+                <h5 class="fw-bold mb-3" id="formPengumumanTitle">Tambah Pengumuman Baru</h5>
+                <div id="pengumumanEditBanner" class="alert alert-warning py-2 small d-none">
+                    <i class="bi bi-pencil-square"></i> Anda sedang <strong>mengedit</strong> pengumuman. Klik
+                    <em>Batal</em> untuk kembali menambah pengumuman baru.
+                </div>
                 <form id="formPengumuman">
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -327,13 +350,37 @@
                             <label class="form-label">Judul</label>
                             <input type="text" name="judul" class="form-control" required>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Kategori</label>
+                            <select name="kategori" class="form-select">
+                                <option value="Umum">Umum</option>
+                                <option value="Akademik">Akademik</option>
+                                <option value="Kegiatan">Kegiatan</option>
+                                <option value="Libur">Libur</option>
+                                <option value="PPDB">PPDB</option>
+                                <option value="Keuangan">Keuangan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="penting" id="pengumumanPenting">
+                                <label class="form-check-label" for="pengumumanPenting">
+                                    <i class="bi bi-pin-angle-fill text-danger"></i> Tandai <strong>Penting</strong>
+                                    (disematkan di paling atas)
+                                </label>
+                            </div>
+                        </div>
                         <div class="col-12">
                             <label class="form-label">Isi Pengumuman</label>
-                            <textarea name="isi" class="form-control" rows="3" required></textarea>
+                            <textarea name="isi" class="form-control" rows="6" required></textarea>
+                            <div class="form-text">Kosongkan satu baris untuk membuat paragraf baru. Link (https://...)
+                                otomatis jadi bisa diklik.</div>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-success mt-3"><i class="bi bi-plus-circle"></i> Tambah
-                        Pengumuman</button>
+                    <button type="submit" class="btn btn-success mt-3" id="btnSimpanPengumuman"><i
+                            class="bi bi-plus-circle"></i> Tambah Pengumuman</button>
+                    <button type="button" class="btn btn-outline-secondary mt-3 ms-1 d-none" id="btnBatalPengumuman"
+                        onclick="batalEditPengumuman()">Batal</button>
                 </form>
             </div>
             <div class="admin-card">

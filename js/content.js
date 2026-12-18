@@ -172,17 +172,71 @@ function renderBeritaArtikel(d, kunci, lainnya) {
     `;
 }
 
-function renderPengumumanCard(d) {
+/* ---------- PENGUMUMAN: tampilan papan pengumuman ---------- */
+const PENGUMUMAN_BULAN = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+const PENGUMUMAN_BATAS_RINGKAS = 280; // teks lebih panjang dari ini dipotong + tombol "Baca selengkapnya"
+const PENGUMUMAN_HARI_BARU = 7;       // label "Baru" untuk pengumuman <= 7 hari terakhir
+
+function pengumumanPenting(d) {
+    const v = String(d.penting === undefined || d.penting === null ? "" : d.penting).trim().toLowerCase();
+    return v === "ya" || v === "true" || v === "1" || v === "y";
+}
+
+// Penting di paling atas, sisanya terbaru dulu
+function urutkanPengumuman(data) {
+    const waktu = (d) => { const t = new Date(d.tanggal).getTime(); return isNaN(t) ? 0 : t; };
+    return data.slice().sort((a, b) => {
+        const pa = pengumumanPenting(a) ? 1 : 0, pb = pengumumanPenting(b) ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        return waktu(b) - waktu(a);
+    });
+}
+
+function pengumumanBaru(d) {
+    const t = new Date(d.tanggal);
+    if (isNaN(t)) return false;
+    const selisih = (Date.now() - t.getTime()) / 86400000;
+    return selisih >= -1 && selisih <= PENGUMUMAN_HARI_BARU;
+}
+
+function renderPengumumanCard(d, i) {
+    const t = new Date(d.tanggal);
+    const valid = !isNaN(t);
+    const hari = valid ? t.getDate() : "";
+    const bulan = valid ? PENGUMUMAN_BULAN[t.getMonth()] : "";
+    const tahun = valid ? t.getFullYear() : "";
+    const penting = pengumumanPenting(d);
+    const kategori = (d.kategori || "Umum").trim();
+    const teks = beritaTeks(d.isi);
+    const panjang = teks.length > PENGUMUMAN_BATAS_RINGKAS || teks.split("\n").length > 5;
+    const paras = beritaParagraf(d.isi).map((p) => `<p>${beritaParagrafHtml(p)}</p>`).join("");
+    const pesanWa = encodeURIComponent(
+        `*PENGUMUMAN - ${d.judul}*\n${formatTanggal(d.tanggal)}\n\n${beritaRingkas(d.isi, 300)}\n\n` +
+        `Selengkapnya: ${location.origin}${location.pathname}`
+    );
+
     return `
-        <div class="col-lg-6">
-            <div class="card border-0 shadow h-100">
-                <div class="card-body">
-                    <small class="text-success">${formatTanggal(d.tanggal)}</small>
-                    <h5 class="mt-2">${d.judul}</h5>
-                    <p>${d.isi}</p>
+        <article class="pgm-item${penting ? " pgm-penting" : ""}" data-kategori="${escapeHtml(kategori)}"
+            data-cari="${escapeHtml((d.judul + " " + d.isi + " " + kategori).toLowerCase())}">
+            <div class="pgm-tanggal" aria-label="${escapeHtml(formatTanggal(d.tanggal))}">
+                <span class="pgm-hari">${hari}</span>
+                <span class="pgm-bulan">${bulan}</span>
+                <span class="pgm-tahun">${tahun}</span>
+            </div>
+            <div class="pgm-konten">
+                <div class="pgm-label">
+                    ${penting ? '<span class="pgm-tag pgm-tag-penting"><i class="bi bi-pin-angle-fill"></i> Penting</span>' : ""}
+                    <span class="pgm-tag pgm-tag-kategori">${escapeHtml(kategori)}</span>
+                    ${pengumumanBaru(d) ? '<span class="pgm-tag pgm-tag-baru">Baru</span>' : ""}
+                </div>
+                <h3 class="pgm-judul">${escapeHtml(d.judul)}</h3>
+                <div class="pgm-teks${panjang ? " pgm-ringkas" : ""}" id="pgmTeks${i}">${paras}</div>
+                <div class="pgm-aksi">
+                    ${panjang ? `<button type="button" class="pgm-buka" data-target="pgmTeks${i}" aria-expanded="false">Baca selengkapnya <i class="bi bi-chevron-down"></i></button>` : "<span></span>"}
+                    <a class="pgm-bagikan" href="https://wa.me/?text=${pesanWa}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Bagikan</a>
                 </div>
             </div>
-        </div>
+        </article>
     `;
 }
 
@@ -190,9 +244,9 @@ function renderPengumumanCard(d) {
 function renderPengumumanListItem(d) {
     return `
         <a href="pengumuman.html" class="list-group-item list-group-item-action">
-            <i class="bi bi-calendar-event text-success me-2"></i>
-            ${d.judul}
-            <span class="float-end">${formatTanggal(d.tanggal)}</span>
+            <i class="bi ${pengumumanPenting(d) ? "bi-pin-angle-fill text-danger" : "bi-calendar-event text-success"} me-2"></i>
+            ${escapeHtml(d.judul)}
+            <span class="float-end">${escapeHtml(formatTanggal(d.tanggal))}</span>
         </a>
     `;
 }
@@ -213,7 +267,8 @@ function muatPengumumanHome(containerId, jumlah) {
                 container.innerHTML = '<div class="list-group-item text-muted">Belum ada pengumuman.</div>';
                 return;
             }
-            const items = jumlah ? data.slice(0, jumlah) : data;
+            const urut = urutkanPengumuman(data);
+            const items = jumlah ? urut.slice(0, jumlah) : urut;
             container.innerHTML = items.map(renderPengumumanListItem).join("");
         })
         .catch(() => {
@@ -315,7 +370,7 @@ function muatPengumumanPublik(containerId) {
     if (!container) return;
 
     if (CONTENT_SCRIPT_URL.includes("PASTE_URL")) {
-        container.innerHTML = '<div class="col-12 text-center text-muted">Belum terhubung ke Google Sheet. Lengkapi URL di js/content.js.</div>';
+        container.innerHTML = '<div class="text-center text-muted">Belum terhubung ke Google Sheet. Lengkapi URL di js/content.js.</div>';
         return;
     }
 
@@ -323,13 +378,66 @@ function muatPengumumanPublik(containerId) {
         .then((res) => res.json())
         .then((data) => {
             if (!data.length) {
-                container.innerHTML = '<div class="col-12 text-center text-muted">Belum ada pengumuman.</div>';
+                container.innerHTML = '<div class="text-center text-muted py-4">Belum ada pengumuman.</div>';
                 return;
             }
-            container.innerHTML = data.map(renderPengumumanCard).join("");
+            const semua = urutkanPengumuman(data);
+            const kategoriAda = [];
+            semua.forEach((d) => {
+                const k = (d.kategori || "Umum").trim();
+                if (kategoriAda.indexOf(k) === -1) kategoriAda.push(k);
+            });
+
+            container.innerHTML = `
+                <div class="pgm-toolbar">
+                    <div class="pgm-cari"><i class="bi bi-search"></i>
+                        <input type="search" id="pgmCari" placeholder="Cari pengumuman..." aria-label="Cari pengumuman">
+                    </div>
+                    ${kategoriAda.length > 1 ? `
+                    <div class="pgm-filter" id="pgmFilter" role="group" aria-label="Filter kategori">
+                        <button type="button" class="aktif" data-kat="">Semua</button>
+                        ${kategoriAda.map((k) => `<button type="button" data-kat="${escapeHtml(k)}">${escapeHtml(k)}</button>`).join("")}
+                    </div>` : ""}
+                </div>
+                <div class="pgm-daftar" id="pgmDaftar">${semua.map(renderPengumumanCard).join("")}</div>
+                <div class="text-center text-muted py-4 d-none" id="pgmKosong">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>Tidak ada pengumuman yang cocok.
+                </div>
+            `;
+
+            let kata = "", kat = "";
+            const terapkan = () => {
+                let ada = 0;
+                container.querySelectorAll(".pgm-item").forEach((el) => {
+                    const cocok = (!kat || el.dataset.kategori === kat) && (!kata || el.dataset.cari.indexOf(kata) !== -1);
+                    el.style.display = cocok ? "" : "none";
+                    if (cocok) ada++;
+                });
+                document.getElementById("pgmKosong").classList.toggle("d-none", ada > 0);
+            };
+            document.getElementById("pgmCari").addEventListener("input", (e) => { kata = e.target.value.trim().toLowerCase(); terapkan(); });
+            const filter = document.getElementById("pgmFilter");
+            if (filter) filter.addEventListener("click", (e) => {
+                const btn = e.target.closest("button[data-kat]");
+                if (!btn) return;
+                filter.querySelectorAll("button").forEach((b) => b.classList.remove("aktif"));
+                btn.classList.add("aktif");
+                kat = btn.dataset.kat;
+                terapkan();
+            });
+            container.addEventListener("click", (e) => {
+                const btn = e.target.closest(".pgm-buka");
+                if (!btn) return;
+                const teks = document.getElementById(btn.dataset.target);
+                const terbuka = teks.classList.toggle("pgm-ringkas") === false;
+                btn.setAttribute("aria-expanded", terbuka ? "true" : "false");
+                btn.innerHTML = terbuka
+                    ? 'Tutup <i class="bi bi-chevron-up"></i>'
+                    : 'Baca selengkapnya <i class="bi bi-chevron-down"></i>';
+            });
         })
         .catch(() => {
-            container.innerHTML = '<div class="col-12 text-center text-danger">Gagal memuat pengumuman.</div>';
+            container.innerHTML = '<div class="text-center text-danger">Gagal memuat pengumuman.</div>';
         });
 }
 
@@ -631,39 +739,170 @@ function gayaFotoGuru(d) {
     return p.join(";");
 }
 
-function renderGuruCard(d) {
-    const foto = ubahLinkGambar(d.foto_url, 800) || "assets/img/logo.png";
-    const gaya = gayaFotoGuru(d);
-    const bio = escapeHtml(d.bio).replace(/\r?\n/g, "<br>");
-    return `
-        <div class="col-lg-4 col-md-6 guru-dinamis">
-            <div class="guru-card">
-                <img src="${escapeHtml(foto)}" alt="Foto ${escapeHtml(d.nama)}" loading="lazy"${gaya ? ` style="${gaya}"` : ""}
-                    onerror="this.onerror=null;this.src='assets/img/logo.png';">
-                <div class="guru-body">
-                    <span class="jabatan">${escapeHtml(d.jabatan)}</span>
-                    <h5>${escapeHtml(d.nama)}</h5>
-                    ${bio ? `<p class="small text-muted mb-0">${bio}</p>` : ""}
+const GURU_LOGO = "assets/img/logo.png";
+const GURU_KELOMPOK = [
+    { kunci: "pimpinan", judul: "Pimpinan Madrasah", ikon: "bi-award-fill" },
+    { kunci: "guru", judul: "Dewan Guru", ikon: "bi-mortarboard-fill" },
+    { kunci: "tendik", judul: "Tenaga Kependidikan", ikon: "bi-person-workspace" },
+];
+
+// Kelompok ditentukan otomatis dari jabatan (tanpa perlu kolom baru di Sheet)
+function kelompokGuru(jabatan) {
+    const j = String(jabatan || "").trim();
+    if (/^(kepala|wakil)/i.test(j)) return "pimpinan";
+    if (/guru|wali kelas|pengajar|ustadz|ustadzah|tahfidz/i.test(j)) return "guru";
+    return "tendik";
+}
+
+// "Wali Kelas 4 B | Wakil Kepala Bidang Kesiswaan" -> { utama, tambahan: [...] }
+function pecahJabatan(jabatan) {
+    const bagian = String(jabatan || "").split("|").map((x) => x.trim()).filter(Boolean);
+    return { utama: bagian[0] || "", tambahan: bagian.slice(1) };
+}
+
+function guruFotoHtml(d, kelas) {
+    const ada = !!(d.foto_url && String(d.foto_url).trim());
+    const src = ada ? ubahLinkGambar(String(d.foto_url), 800) : GURU_LOGO;
+    const gaya = ada ? gayaFotoGuru(d) : "";
+    return `<img src="${escapeHtml(src)}" alt="Foto ${escapeHtml(d.nama)}" loading="lazy" class="guru-foto${ada ? "" : " guru-foto-fallback"} ${kelas || ""}"${gaya ? ` style="${escapeHtml(gaya)}"` : ""}
+        onerror="this.onerror=null;this.src='${GURU_LOGO}';this.removeAttribute('style');this.classList.add('guru-foto-fallback');">`;
+}
+
+function renderGuruCard(d, idx, kelompok) {
+    const jab = pecahJabatan(d.jabatan);
+    const extra = jab.tambahan.map((t) => `<span class="guru-chip">${escapeHtml(t)}</span>`).join("");
+    const label = `Lihat profil ${d.nama}`;
+    const cari = escapeHtml((d.nama + " " + d.jabatan).toLowerCase());
+
+    if (kelompok === "pimpinan") {
+        const ringkas = beritaRingkas(d.bio, 210);
+        return `
+            <div class="guru-item guru-pimpinan" data-idx="${idx}" data-cari="${cari}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
+                <div class="guru-pimpinan-foto">${guruFotoHtml(d)}</div>
+                <div class="guru-pimpinan-info">
+                    <span class="guru-jabatan">${escapeHtml(jab.utama)}</span>
+                    <h4 class="guru-nama">${escapeHtml(d.nama)}</h4>
+                    ${extra ? `<div class="guru-chips">${extra}</div>` : ""}
+                    ${ringkas ? `<p class="guru-ringkas">${escapeHtml(ringkas)}</p>` : ""}
+                    <span class="guru-lihat">Lihat profil lengkap <i class="bi bi-arrow-right"></i></span>
                 </div>
+            </div>`;
+    }
+    return `
+        <div class="guru-item guru-card" data-idx="${idx}" data-cari="${cari}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
+            <div class="guru-card-foto">${guruFotoHtml(d)}</div>
+            <div class="guru-card-info">
+                <h5 class="guru-nama">${escapeHtml(d.nama)}</h5>
+                <span class="guru-jabatan">${escapeHtml(jab.utama)}</span>
+                ${extra ? `<div class="guru-chips">${extra}</div>` : ""}
             </div>
         </div>`;
 }
 
-// Sebelum diimpor : guru dari admin ditambahkan di akhir daftar bawaan HTML.
-// Sesudah diimpor : seluruh isi diganti data dari Sheet.
+// Jendela profil (satu elemen dipakai bersama semua kartu)
+function bukaProfilGuru(d) {
+    let box = document.getElementById("guruModal");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "guruModal";
+        box.className = "guru-modal";
+        box.hidden = true;
+        box.innerHTML = `<div class="guru-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="guruModalNama">
+            <button type="button" class="guru-modal-tutup" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            <div class="guru-modal-foto"></div>
+            <div class="guru-modal-isi"></div>
+        </div>`;
+        document.body.appendChild(box);
+        const tutup = () => { box.hidden = true; document.documentElement.style.overflow = ""; };
+        box.addEventListener("click", (e) => { if (e.target === box || e.target.closest(".guru-modal-tutup")) tutup(); });
+        document.addEventListener("keydown", (e) => { if (!box.hidden && e.key === "Escape") tutup(); });
+    }
+    const jab = pecahJabatan(d.jabatan);
+    const paras = beritaParagraf(d.bio).map((t) => `<p>${beritaParagrafHtml(t)}</p>`).join("");
+    box.querySelector(".guru-modal-foto").innerHTML = guruFotoHtml(d);
+    box.querySelector(".guru-modal-isi").innerHTML = `
+        <span class="guru-jabatan">${escapeHtml(jab.utama)}</span>
+        <h3 class="guru-nama" id="guruModalNama">${escapeHtml(d.nama)}</h3>
+        ${jab.tambahan.length ? `<div class="guru-chips">${jab.tambahan.map((t) => `<span class="guru-chip">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+        <div class="guru-modal-bio">${paras || '<p class="text-muted">Profil belum tersedia.</p>'}</div>`;
+    box.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+    box.querySelector(".guru-modal-tutup").focus();
+}
+
+// Seluruh isi #guruRow diganti data dari Sheet: dikelompokkan, bisa dicari & difilter.
 function muatGuruPublik(containerId) {
     const el = document.getElementById(containerId);
     if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return;
     ambilDaftarKonten("list_guru")
-        .then(({ diimpor, data }) => {
-            const html = data.filter((d) => d.nama).map(renderGuruCard).join("");
-            if (diimpor || el.querySelector("[data-memuat]")) {
-                el.innerHTML = html || pesanKontenKosong("Belum ada data guru.");
+        .then(({ data }) => {
+            const semua = data.filter((d) => d.nama);
+            if (!semua.length) {
+                el.innerHTML = '<div class="text-center text-muted py-4">Belum ada data guru.</div>';
                 return;
             }
-            if (!html) return;
-            el.querySelectorAll(".guru-dinamis").forEach((x) => x.remove());
-            el.insertAdjacentHTML("beforeend", html);
+            const grup = {};
+            GURU_KELOMPOK.forEach((g) => { grup[g.kunci] = []; });
+            semua.forEach((d, i) => { grup[kelompokGuru(d.jabatan)].push({ d, i }); });
+
+            const ada = GURU_KELOMPOK.filter((g) => grup[g.kunci].length);
+            const seksi = ada.map((g) => `
+                <section class="guru-seksi" data-kelompok="${g.kunci}">
+                    <h3 class="guru-seksi-judul"><i class="bi ${g.ikon}"></i> ${g.judul}
+                        <span class="guru-jumlah">${grup[g.kunci].length}</span></h3>
+                    <div class="guru-grid guru-grid-${g.kunci}">
+                        ${grup[g.kunci].map((x) => renderGuruCard(x.d, x.i, g.kunci)).join("")}
+                    </div>
+                </section>`).join("");
+
+            el.innerHTML = `
+                <div class="guru-toolbar">
+                    <div class="guru-cari"><i class="bi bi-search"></i>
+                        <input type="search" id="guruCariPublik" placeholder="Cari nama atau jabatan..." aria-label="Cari guru">
+                    </div>
+                    ${ada.length > 1 ? `
+                    <div class="guru-filter" id="guruFilter" role="group" aria-label="Filter kelompok">
+                        <button type="button" class="aktif" data-kel="">Semua <span>${semua.length}</span></button>
+                        ${ada.map((g) => `<button type="button" data-kel="${g.kunci}">${g.judul} <span>${grup[g.kunci].length}</span></button>`).join("")}
+                    </div>` : ""}
+                </div>
+                ${seksi}
+                <div class="text-center text-muted py-5 d-none" id="guruKosong">
+                    <i class="bi bi-person-x fs-1 d-block mb-2"></i>Tidak ada guru atau tenaga kependidikan yang cocok.
+                </div>`;
+
+            let kata = "", kel = "";
+            const terapkan = () => {
+                let total = 0;
+                el.querySelectorAll(".guru-seksi").forEach((sec) => {
+                    const kelompokCocok = !kel || sec.dataset.kelompok === kel;
+                    let tampil = 0;
+                    sec.querySelectorAll(".guru-item").forEach((it) => {
+                        const cocok = kelompokCocok && (!kata || it.dataset.cari.indexOf(kata) !== -1);
+                        it.style.display = cocok ? "" : "none";
+                        if (cocok) tampil++;
+                    });
+                    sec.style.display = tampil ? "" : "none";
+                    total += tampil;
+                });
+                document.getElementById("guruKosong").classList.toggle("d-none", total > 0);
+            };
+            document.getElementById("guruCariPublik").addEventListener("input", (e) => { kata = e.target.value.trim().toLowerCase(); terapkan(); });
+            const filter = document.getElementById("guruFilter");
+            if (filter) filter.addEventListener("click", (e) => {
+                const btn = e.target.closest("button[data-kel]");
+                if (!btn) return;
+                filter.querySelectorAll("button").forEach((b) => b.classList.remove("aktif"));
+                btn.classList.add("aktif");
+                kel = btn.dataset.kel;
+                terapkan();
+            });
+
+            const buka = (item) => { if (item) bukaProfilGuru(semua[Number(item.dataset.idx)]); };
+            el.addEventListener("click", (e) => buka(e.target.closest(".guru-item")));
+            el.addEventListener("keydown", (e) => {
+                if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("guru-item")) { e.preventDefault(); buka(e.target); }
+            });
         })
-        .catch(() => { gagalMuatKonten(el, "Gagal memuat data guru. Muat ulang halaman ini."); });
+        .catch(() => { el.innerHTML = '<div class="text-center text-danger py-4">Gagal memuat data guru. Muat ulang halaman ini.</div>'; });
 }
