@@ -555,6 +555,34 @@ function reorderGuru(body) {
   return jsonOutput({ result: "success" });
 }
 
+/* ============ PINDAHKAN FOTO KE GOOGLE DRIVE ============
+Foto yang masih berupa jalur file di hosting (mis. assets/img/gallery1.jpg) diunggah ke
+Drive, lalu foto_url di Sheet diganti dengan tautan Drive. Dipanggil satu foto per request
+dari Admin Panel. Setelah itu file di folder assets boleh dihapus dari hosting. */
+function pindahFoto(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var cfg = {
+    galeri: { nama: "Galeri", headers: GALERI_HEADERS, folder: GALERI_FOLDER },
+    guru: { nama: "Guru", headers: GURU_HEADERS, folder: GURU_FOLDER },
+    prestasi: { nama: "Prestasi", headers: PRESTASI_HEADERS, folder: PRESTASI_FOLDER }
+  }[String(body.jenis || "")];
+  if (!cfg) return jsonOutput({ result: "error", message: "Jenis konten tidak dikenali." });
+  if (!/^image\//i.test(String(body.foto_mime || "")) || !body.foto_base64 || String(body.foto_base64).length > 9 * 1024 * 1024) {
+    return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+  }
+  var sh = sheet(cfg.nama);
+  var headers = ensureColumns(sh, cfg.headers);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Data tidak ditemukan" });
+  var kolom = headers.indexOf("foto_url") + 1;
+  var lama = String(sh.getRange(row, kolom).getValue() || "");
+  var url = simpanFileKeDrive(cfg.folder, body.foto_base64, body.foto_nama, body.foto_mime);
+  if (!url) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+  sh.getRange(row, kolom).setValue(url);
+  buangFileDrive(lama, cfg.folder); // hanya berlaku bila foto lama memang file Drive di folder tsb
+  return jsonOutput({ result: "success", foto_url: url });
+}
+
 /* ============ IMPOR KONTEN BAWAAN ============
 Memindahkan konten yang tertanam di HTML (galeri, prestasi, guru) menjadi baris
 di Google Sheet supaya bisa diubah & dihapus dari Admin Panel. Setelah diimpor,
@@ -583,7 +611,8 @@ function importBawaan(body) {
         if (!foto) return null;
         return { tanggal: String(it.tanggal || "").substring(0, 20), judul: String(it.judul || "").trim().substring(0, 150), kategori: String(it.kategori || "").trim().substring(0, 60), foto_url: foto };
       },
-      kunci: function (o) { return String(o.foto_url); }
+      // kunci memakai judul+kategori (bukan foto_url) karena foto_url berubah jadi tautan Drive setelah dipindahkan
+      kunci: function (o) { return [o.judul, o.kategori].join("|"); }
     },
     prestasi: {
       nama: "Prestasi", headers: PRESTASI_HEADERS, balik: true,
@@ -605,7 +634,7 @@ function importBawaan(body) {
     var headers = ensureColumns(sh, cfg.headers);
     var ada = {};
     sheetToObjects(sh).forEach(function (o) {
-      ada[cfg.kunci({ foto_url: o.foto_url, judul: o.judul, peringkat: o.peringkat, tahun: o.tahun, tampil: o.tampil, nama: o.nama, jabatan: o.jabatan })] = true;
+      ada[cfg.kunci({ foto_url: o.foto_url, kategori: o.kategori, judul: o.judul, peringkat: o.peringkat, tahun: o.tahun, tampil: o.tampil, nama: o.nama, jabatan: o.jabatan })] = true;
     });
     var baru = [], dilewati = 0;
     items.forEach(function (it) {
@@ -770,6 +799,9 @@ function doPost(e) {
   }
   if (action === "reorder_guru") {
     return reorderGuru(body);
+  }
+  if (action === "pindah_foto") {
+    return pindahFoto(body);
   }
   if (action === "import_bawaan") {
     return importBawaan(body);

@@ -1,27 +1,26 @@
-# Update: Galeri, Prestasi & Guru bisa diubah/dihapus dari Admin Panel
+# Update: foto bawaan dipindah ke Google Drive (website lebih ringan)
 
-Isi zip ini = HANYA file yang berubah. Timpa file dengan nama yang sama di folder proyek Anda (gambar tidak ikut).
+Isi zip = HANYA file yang berubah. Timpa file bernama sama di proyek Anda.
+Baru   : js/bawaan.js, daftar-asset-aman-dihapus.txt, hapus-asset.sh
+Diubah : admin.html, js/admin.js, js/content.js, appscript/Code.gs,
+         galeri.html, index.html, guru.html, ekstrakulikuler.html, berita.html, pengumuman.html
 
-File baru : js/bawaan.js
-File ubah : admin.html, js/admin.js, js/content.js, appscript/Code.gs,
-            guru.html, index.html, galeri.html, ekstrakulikuler.html, berita.html, pengumuman.html
+## Langkah (urut, jangan dibalik)
+1. Timpa file, commit, push. (JANGAN hapus folder assets dulu.)
+2. Apps Script: ganti isi Code.gs > Deploy > Kelola deployment > pensil > Versi baru > Deploy.
+3. Buka admin.html (Ctrl+Shift+R). Pastikan galeri/prestasi/guru sudah diimpor (kotak kuning hilang).
+4. Tab Kelola Galeri & Kelola Guru: akan muncul kotak BIRU "Foto masih disimpan di hosting".
+   Klik "Pindahkan ke Google Drive" dan tunggu sampai selesai (jangan tutup halaman).
+   Foto otomatis dikecilkan (maks 1600 px, JPEG) lalu disimpan di Drive.
+5. Cek halaman Galeri dan Guru di website: semua foto harus tampil.
+6. Baru hapus file asset: di folder proyek jalankan  bash hapus-asset.sh
+   lalu  git commit  dan  git push.  (Daftar file ada di daftar-asset-aman-dihapus.txt)
 
-## Langkah (urut)
-1. Salin semua file ke proyek, commit & push ke hosting.
-2. Buka Apps Script > ganti isi Code.gs dengan appscript/Code.gs terbaru >
-   Deploy > Kelola deployment > ikon pensil > Versi: "Versi baru" > Deploy.
-   (URL Web App tetap sama.)
-3. Buka admin.html, login. Di tab Kelola Galeri, Kelola Prestasi, dan Kelola Guru
-   akan muncul kotak kuning "Impor Bawaan". Klik tombolnya satu per satu.
-4. Selesai: foto/prestasi/guru bawaan HTML kini muncul di daftar admin
-   dan bisa diubah (termasuk ganti foto) serta dihapus.
-
-## Yang perlu diketahui
-- Sebelum diimpor, website tampil seperti biasa. Setelah diimpor, halaman publik hanya
-  menampilkan data dari daftar admin. Jika Sheet gagal dimuat, isi HTML lama jadi cadangan.
-- Impor aman diulang: data yang sudah ada tidak digandakan.
-- Prestasi punya pilihan baru "Tampil di" (Beranda / Ekstrakurikuler / keduanya).
-  Prestasi bawaan sudah diatur sesuai halaman asalnya.
-- Guru: urutan diatur dengan tombol panah; tampilan foto (dipotong/utuh, fokus, warna latar)
-  bisa diatur per orang.
-- Beranda kini menampilkan 6 foto galeri teratas (sebelumnya 3 dari admin + 6 bawaan).
+## Penting
+- Isi bawaan di galeri.html, guru.html, dan galeri beranda sudah DIKOSONGKAN dan kini sepenuhnya
+  dimuat dari Google Sheet. Jangan pakai versi file ini sebelum galeri & guru diimpor.
+- Foto yang gagal dipindah (mis. file sudah terhapus) tampil di daftar "gagal": ganti lewat tombol Ubah.
+- Hanya 39 file yang tidak dipakai halaman mana pun yang ada di daftar hapus. File yang masih dipakai
+  halaman lain (HERO.png, logo.png, kepala-sekolah.png, folder kesiswaan, PDF tata tertib) TIDAK dihapus.
+- Gambar tidak lagi disimpan di Sheet; Sheet hanya menyimpan tautan, fotonya ada di folder Google Drive
+  "Foto Galeri Website" dan "Foto Guru Website".

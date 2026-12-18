@@ -1001,6 +1001,70 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
+/* ============ PINDAHKAN FOTO DARI HOSTING KE GOOGLE DRIVE ============
+Foto yang foto_url-nya masih berupa jalur file (assets/img/...) diambil dari hosting, dikecilkan,
+lalu diunggah ke Drive satu per satu. Setelah selesai, file di folder assets boleh dihapus. */
+const FOTO_LOKAL = (u) => !!u && !/^(https?:)?\/\//i.test(String(u)) && !/^data:/i.test(String(u));
+
+function perbaruiKotakPindah(jenis, data) {
+    const box = document.getElementById(jenis + "PindahBox");
+    if (!box) return;
+    const n = data.filter((d) => FOTO_LOKAL(d.foto_url)).length;
+    box.querySelector(".pindah-jumlah").textContent = n;
+    const adaHasil = box.querySelector(".pindah-hasil").innerHTML.trim() !== "";
+    box.style.display = n || adaHasil ? "" : "none";
+    box.querySelector(".pindah-btn").style.display = n ? "" : "none";
+}
+
+async function ambilFileHosting(jalur) {
+    const res = await fetch(new URL(jalur, location.href).href, { cache: "no-store" });
+    if (!res.ok) throw new Error("file tidak ada di hosting (HTTP " + res.status + ")");
+    const blob = await res.blob();
+    if (!/^image\//i.test(blob.type)) throw new Error("file bukan gambar");
+    return new File([blob], jalur.split("/").pop() || "foto.jpg", { type: blob.type });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".pindah-box").forEach((box) => {
+        const jenis = box.dataset.jenis;
+        const btn = box.querySelector(".pindah-btn");
+        const st = box.querySelector(".pindah-status");
+        const hasil = box.querySelector(".pindah-hasil");
+        btn.addEventListener("click", async () => {
+            const daftar = ({ galeri: () => galeriData, guru: () => guruData })[jenis]();
+            const target = daftar.filter((d) => FOTO_LOKAL(d.foto_url));
+            if (!target.length) return;
+            if (!confirm(`Pindahkan ${target.length} foto ke Google Drive?\nProses bisa beberapa menit. Jangan tutup halaman ini.`)) return;
+            btn.disabled = true;
+            hasil.innerHTML = "";
+            const dipindah = [], gagal = [];
+            for (let i = 0; i < target.length; i++) {
+                const d = target[i];
+                st.innerHTML = `<span class="text-muted">Memindahkan ${i + 1} dari ${target.length}: ${galeriEsc(d.foto_url)}</span>`;
+                try {
+                    const k = await galeriKecilkan(await ambilFileHosting(d.foto_url));
+                    const res = await postAction({ action: "pindah_foto", kunci: ADMIN_PASSWORD, jenis, id: d.id, foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama });
+                    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal mengunggah");
+                    dipindah.push(d.foto_url);
+                } catch (err) {
+                    gagal.push(`${d.foto_url} (${err.message})`);
+                }
+            }
+            let html = `<div class="${gagal.length ? "text-warning-emphasis" : "text-success"}"><i class="bi bi-check-circle-fill"></i> ${dipindah.length} foto dipindahkan ke Google Drive${gagal.length ? `, ${gagal.length} gagal` : ""}.</div>`;
+            if (dipindah.length) {
+                html += `<details class="mt-2"><summary class="small">Daftar file yang sekarang aman dihapus dari hosting (${dipindah.length})</summary><textarea class="form-control form-control-sm mt-1" rows="6" readonly>${galeriEsc(dipindah.join("\n"))}</textarea></details>`;
+            }
+            if (gagal.length) {
+                html += `<details class="mt-2" open><summary class="small text-danger">Yang gagal (${gagal.length}). Foto ini bisa diganti manual lewat tombol Ubah</summary><textarea class="form-control form-control-sm mt-1" rows="4" readonly>${galeriEsc(gagal.join("\n"))}</textarea></details>`;
+            }
+            hasil.innerHTML = html;
+            st.textContent = "";
+            btn.disabled = false;
+            ({ galeri: muatGaleri, guru: muatGuru })[jenis]();
+        });
+    });
+});
+
 /* ============ GALERI FOTO ============ */
 const GALERI_MAKS_FILE = 30;
 const GALERI_MAKS_SISI = 1600; // piksel sisi terpanjang setelah dikecilkan
@@ -1208,6 +1272,7 @@ function muatGaleri() {
             const { diimpor, data } = normalisasiDaftar(res);
             perbaruiKotakBawaan("galeri", diimpor);
             galeriData = data;
+            perbaruiKotakPindah("galeri", data);
             galeriSudahDimuat = true;
             galeriRenderList();
         })
@@ -1511,6 +1576,7 @@ function muatGuru() {
             const { diimpor, data } = normalisasiDaftar(res);
             perbaruiKotakBawaan("guru", diimpor);
             guruData = data;
+            perbaruiKotakPindah("guru", data);
             guruSudahDimuat = true;
             guruRender();
         })

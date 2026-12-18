@@ -37,13 +37,13 @@ function ubahLinkGambar(url, lebar) {
 }
 
 function renderBeritaCard(d) {
-    const gambarAsli = d.gambar_url && d.gambar_url.trim() ? d.gambar_url : "assets/img/gallery1.jpg";
+    const gambarAsli = d.gambar_url && d.gambar_url.trim() ? d.gambar_url : "assets/img/logo.png";
     const gambar = ubahLinkGambar(gambarAsli);
     return `
         <div class="col-lg-4">
             <div class="card border-0 shadow h-100">
                 <img src="${gambar}" class="card-img-top" style="height:220px;object-fit:cover;"
-                    onerror="this.onerror=null;this.src='assets/img/gallery1.jpg';">
+                    onerror="this.onerror=null;this.src='assets/img/logo.png';">
                 <div class="card-body">
                     <small class="text-success">${formatTanggal(d.tanggal)}</small>
                     <h5 class="mt-2">${d.judul}</h5>
@@ -198,6 +198,13 @@ function ambilDaftarKonten(action) {
         });
 }
 
+// Jika wadah masih berisi penanda "Memuat..." (isi bawaan HTML sudah dipindah ke Sheet), tampilkan pesan gagal.
+// Jika wadah masih berisi isi bawaan HTML, biarkan apa adanya sebagai cadangan.
+function gagalMuatKonten(wadah, teks) {
+    const p = wadah.querySelector("[data-memuat]");
+    if (p) p.textContent = teks;
+}
+
 function pesanKontenKosong(teks) {
     return `<div class="col-12 text-center text-muted">${escapeHtml(teks)}</div>`;
 }
@@ -217,7 +224,7 @@ function muatGaleriPublik(rowId, opsi) {
             const valid = data.filter((d) => d.foto_url);
             const items = opsi.maks ? valid.slice(0, opsi.maks) : valid;
             const html = items.map((d) => renderGaleriItem(d, opsi.tombolZoom)).join("");
-            if (diimpor) {
+            if (diimpor || row.querySelector("[data-memuat]")) {
                 row.innerHTML = html || pesanKontenKosong("Belum ada foto galeri.");
                 return;
             }
@@ -225,7 +232,7 @@ function muatGaleriPublik(rowId, opsi) {
             row.querySelectorAll(".galeri-dinamis").forEach((el) => el.remove());
             row.insertAdjacentHTML("afterbegin", html);
         })
-        .catch(() => { /* gagal memuat: tampilkan foto bawaan saja */ });
+        .catch(() => { gagalMuatKonten(row, "Gagal memuat foto galeri. Muat ulang halaman ini."); });
 }
 
 // Lightbox sederhana: klik foto untuk memperbesar, panah/ESC di keyboard
@@ -353,7 +360,7 @@ function muatPrestasiPublik(containerId, opsi) {
             });
             const items = opsi.maks ? cocok.slice(0, opsi.maks) : cocok;
             const html = items.map(opsi.gaya === "ringkas" ? renderPrestasiItem : renderPrestasiCard).join("");
-            if (diimpor) {
+            if (diimpor || el.querySelector("[data-memuat]")) {
                 el.innerHTML = html || pesanKontenKosong("Belum ada prestasi.");
                 return;
             }
@@ -361,7 +368,7 @@ function muatPrestasiPublik(containerId, opsi) {
             el.querySelectorAll(".prestasi-dinamis").forEach((x) => x.remove());
             el.insertAdjacentHTML("afterbegin", html);
         })
-        .catch(() => { /* gagal memuat: pakai isi bawaan */ });
+        .catch(() => { gagalMuatKonten(el, "Gagal memuat prestasi. Muat ulang halaman ini."); });
 }
 
 /*=========================================
@@ -403,7 +410,7 @@ function muatGuruPublik(containerId) {
     ambilDaftarKonten("list_guru")
         .then(({ diimpor, data }) => {
             const html = data.filter((d) => d.nama).map(renderGuruCard).join("");
-            if (diimpor) {
+            if (diimpor || el.querySelector("[data-memuat]")) {
                 el.innerHTML = html || pesanKontenKosong("Belum ada data guru.");
                 return;
             }
@@ -411,5 +418,5 @@ function muatGuruPublik(containerId) {
             el.querySelectorAll(".guru-dinamis").forEach((x) => x.remove());
             el.insertAdjacentHTML("beforeend", html);
         })
-        .catch(() => { /* gagal memuat: pakai isi bawaan */ });
+        .catch(() => { gagalMuatKonten(el, "Gagal memuat data guru. Muat ulang halaman ini."); });
 }
