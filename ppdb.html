@@ -152,10 +152,19 @@
             <div class="row justify-content-center mb-5" id="ppdbTutupNotice" style="display:none;">
                 <div class="col-lg-9">
                     <div class="contact-card text-center py-5">
-                        <i class="bi bi-door-closed-fill text-danger" style="font-size:3rem;"></i>
-                        <h4 class="fw-bold mt-3 mb-2">Pendaftaran PPDB Ditutup</h4>
+                        <i class="bi bi-door-closed-fill text-danger" id="ikonTutup" style="font-size:3rem;"></i>
+                        <h4 class="fw-bold mt-3 mb-2" id="judulTutup">Pendaftaran PPDB Ditutup</h4>
                         <p class="text-muted mb-0" id="teksAlasanTutup">Kuota pendaftaran sudah terpenuhi. Terima
                             kasih atas antusiasmenya.</p>
+                        <!-- Jadwal pembukaan (hanya tampil bila alasan = Belum Dibuka dan tanggal diisi) -->
+                        <div id="jadwalBukaWrapper" class="mt-4" style="display:none;">
+                            <div class="d-inline-block border border-success rounded-3 px-4 py-3 bg-success-subtle">
+                                <div class="small text-muted mb-1"><i class="bi bi-calendar-event-fill"></i> Pendaftaran
+                                    dibuka pada</div>
+                                <div class="fw-bold fs-5 text-success" id="teksTanggalBuka"></div>
+                                <div class="small text-muted mt-1" id="teksHitungMundur"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

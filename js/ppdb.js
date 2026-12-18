@@ -66,10 +66,74 @@ function terapkanPengaturanPublik(data) {
     if (data.status_ppdb !== "Buka") {
         if (formWrapper) formWrapper.style.display = "none";
         if (tutupNotice) tutupNotice.style.display = "flex";
+        tampilkanKeteranganTutup(data);
     } else {
         if (formWrapper) formWrapper.style.display = "flex";
         if (tutupNotice) tutupNotice.style.display = "none";
     }
+}
+
+// Keterangan saat PPDB ditutup: berbeda sesuai alasan yang dipilih admin
+const KETERANGAN_TUTUP = {
+    "Kuota Penuh": {
+        ikon: "bi bi-people-fill text-danger",
+        judul: "Pendaftaran PPDB Ditutup",
+        teks: "Kuota pendaftaran sudah terpenuhi. Terima kasih atas antusiasmenya.",
+    },
+    "Belum Dibuka": {
+        ikon: "bi bi-calendar-event-fill text-warning",
+        judul: "Pendaftaran PPDB Belum Dibuka",
+        teks: "Pendaftaran PPDB belum dibuka. Silakan kunjungi kembali halaman ini sesuai jadwal pembukaan.",
+    },
+    "Lainnya": {
+        ikon: "bi bi-door-closed-fill text-danger",
+        judul: "Pendaftaran PPDB Ditutup",
+        teks: "Pendaftaran PPDB sedang ditutup sementara.",
+    },
+};
+
+// Ubah "yyyy-MM-dd" menjadi Date lokal (tanpa pergeseran zona waktu)
+function parseTanggalLokal(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str || "");
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function tampilkanKeteranganTutup(data) {
+    const alasan = KETERANGAN_TUTUP[data.alasan_tutup] ? data.alasan_tutup : "Kuota Penuh";
+    const info = KETERANGAN_TUTUP[alasan];
+
+    const ikon = document.getElementById("ikonTutup");
+    const judul = document.getElementById("judulTutup");
+    const teks = document.getElementById("teksAlasanTutup");
+    if (ikon) ikon.className = info.ikon;
+    if (judul) judul.textContent = info.judul;
+    // textContent (bukan innerHTML) supaya pesan kustom dari admin aman dari injeksi HTML
+    if (teks) teks.textContent = (data.pesan_tutup || "").trim() || info.teks;
+
+    const wrapper = document.getElementById("jadwalBukaWrapper");
+    if (!wrapper) return;
+    const tgl = alasan === "Belum Dibuka" ? parseTanggalLokal(data.tanggal_buka) : null;
+    if (!tgl) {
+        wrapper.style.display = "none";
+        return;
+    }
+
+    document.getElementById("teksTanggalBuka").textContent = tgl.toLocaleDateString("id-ID", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+    });
+
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+    const selisih = Math.round((tgl - hariIni) / 86400000);
+    const hitung = document.getElementById("teksHitungMundur");
+    if (hitung) {
+        hitung.textContent = selisih > 1 ? `${selisih} hari lagi`
+            : selisih === 1 ? "Besok"
+            : selisih === 0 ? "Hari ini"
+            : "";
+    }
+    wrapper.style.display = "block";
 }
 
 // Isi <select name="gelombang"> dari daftar gelombang yang diatur admin.
@@ -360,7 +424,7 @@ if (ppdbForm) {
         const buktiInput = document.getElementById("buktiBayarInput");
 
         if (pengaturanCache && pengaturanCache.status_ppdb !== "Buka") {
-            statusEl.innerHTML = '<div class="alert alert-danger mb-0">Mohon maaf, pendaftaran PPDB sedang ditutup.</div>';
+            statusEl.innerHTML = '<div class="alert alert-danger mb-0">Mohon maaf, pendaftaran PPDB saat ini belum/tidak dibuka.</div>';
             return;
         }
         const kelasDipilih = document.getElementById("kelasPilihan")?.value;

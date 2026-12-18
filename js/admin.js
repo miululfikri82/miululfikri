@@ -617,6 +617,24 @@ function renderBiayaGelombangSelect(list) {
     if (nilaiTerpilih) select.value = nilaiTerpilih;
 }
 
+// Teks bawaan per alasan (sama dengan yang dipakai halaman PPDB publik)
+const TEKS_BAWAAN_TUTUP = {
+    "Kuota Penuh": "Kuota pendaftaran sudah terpenuhi. Terima kasih atas antusiasmenya.",
+    "Belum Dibuka": "Pendaftaran PPDB belum dibuka. Silakan kunjungi kembali halaman ini sesuai jadwal pembukaan.",
+    "Lainnya": "Pendaftaran PPDB sedang ditutup sementara.",
+};
+
+// Tampilkan/sembunyikan blok keterangan sesuai status & alasan yang dipilih
+function aturBlokKeteranganTutup() {
+    const status = document.getElementById("pengaturanStatusPpdb").value;
+    const alasan = document.getElementById("pengaturanAlasanTutup").value;
+    document.getElementById("blokKeteranganTutup").style.display = status === "Tutup" ? "block" : "none";
+    document.getElementById("blokTanggalBuka").style.display = alasan === "Belum Dibuka" ? "block" : "none";
+    document.getElementById("hintPesanTutup").textContent = "Teks bawaan: " + (TEKS_BAWAAN_TUTUP[alasan] || "");
+}
+document.getElementById("pengaturanStatusPpdb")?.addEventListener("change", aturBlokKeteranganTutup);
+document.getElementById("pengaturanAlasanTutup")?.addEventListener("change", aturBlokKeteranganTutup);
+
 function muatPengaturanUmum() {
     fetch(`${GOOGLE_SCRIPT_URL}?action=get_pengaturan`)
         .then((res) => {
@@ -626,6 +644,10 @@ function muatPengaturanUmum() {
         .then((data) => {
             document.getElementById("pengaturanTahunAjaran").value = data.tahun_ajaran_aktif || "";
             document.getElementById("pengaturanStatusPpdb").value = data.status_ppdb || "Buka";
+            document.getElementById("pengaturanAlasanTutup").value = data.alasan_tutup || "Kuota Penuh";
+            document.getElementById("pengaturanTanggalBuka").value = data.tanggal_buka || "";
+            document.getElementById("pengaturanPesanTutup").value = data.pesan_tutup || "";
+            aturBlokKeteranganTutup();
 
             document.getElementById("kuotaReguler").value = data.kelas.Reguler.kuota;
             document.getElementById("kuotaOfflineReguler").value = data.kelas.Reguler.offline;
@@ -656,6 +678,10 @@ function simpanPengaturanUmum(btn) {
         action: "update_pengaturan",
         tahun_ajaran_aktif: document.getElementById("pengaturanTahunAjaran").value,
         status_ppdb: document.getElementById("pengaturanStatusPpdb").value,
+        alasan_tutup: document.getElementById("pengaturanAlasanTutup").value,
+        tanggal_buka: document.getElementById("pengaturanAlasanTutup").value === "Belum Dibuka"
+            ? document.getElementById("pengaturanTanggalBuka").value : "",
+        pesan_tutup: document.getElementById("pengaturanPesanTutup").value.trim(),
         kuota_reguler: Number(document.getElementById("kuotaReguler").value) || 0,
         kuota_offline_reguler: Number(document.getElementById("kuotaOfflineReguler").value) || 0,
         kuota_intensif: Number(document.getElementById("kuotaIntensif").value) || 0,

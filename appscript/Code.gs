@@ -89,6 +89,10 @@ function simpanGambarBerita(base64, filename, mime) {
 var PENGATURAN_DEFAULT = {
   tahun_ajaran_aktif: "2026-2027",
   status_ppdb: "Buka",
+  // Keterangan saat PPDB ditutup: "Kuota Penuh" | "Belum Dibuka" | "Lainnya"
+  alasan_tutup: "Kuota Penuh",
+  tanggal_buka: "",   // format yyyy-MM-dd, dipakai bila alasan_tutup = "Belum Dibuka"
+  pesan_tutup: "",    // pesan kustom (opsional), menggantikan teks bawaan
   kuota_reguler: 30,
   kuota_intensif: 30,
   kuota_offline_reguler: 0,
@@ -126,6 +130,10 @@ function getPengaturan() {
   var hasil = {};
   for (var i = 1; i < values.length; i++) {
     if (values[i][0]) hasil[values[i][0]] = values[i][1];
+  }
+  // Google Sheets otomatis mengubah "2027-01-04" menjadi tipe tanggal; kembalikan ke teks yyyy-MM-dd
+  if (hasil.tanggal_buka instanceof Date) {
+    hasil.tanggal_buka = Utilities.formatDate(hasil.tanggal_buka, sh.getParent().getSpreadsheetTimeZone(), "yyyy-MM-dd");
   }
   // isi nilai default untuk key yang belum pernah diset
   Object.keys(PENGATURAN_DEFAULT).forEach(function (k) {
@@ -170,6 +178,9 @@ function getPengaturanLengkap() {
   return {
     tahun_ajaran_aktif: p.tahun_ajaran_aktif,
     status_ppdb: p.status_ppdb,
+    alasan_tutup: String(p.alasan_tutup || "Kuota Penuh"),
+    tanggal_buka: String(p.tanggal_buka || ""),
+    pesan_tutup: String(p.pesan_tutup || ""),
     gelombang_list: parseGelombangList(p.gelombang_list),
     kelas: {
       Reguler: {
