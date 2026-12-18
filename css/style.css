@@ -1544,3 +1544,173 @@ body.dark-mode .contact-card {
         padding: 56px 12px;
     }
 }
+
+/* ---------- Galeri: album kegiatan (slider foto + caption) ---------- */
+.galeri-album {
+    background: var(--card);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .10);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform .3s, box-shadow .3s;
+}
+
+.galeri-album:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .16);
+}
+
+.galeri-carousel {
+    position: relative;
+    background: #0b1f16;
+    touch-action: pan-y;
+}
+
+.galeri-slide {
+    position: relative;
+    cursor: zoom-in;
+    background: #0b1f16;
+}
+
+.galeri-slide img {
+    display: block;
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.galeri-slide.galeri-rusak {
+    min-height: 280px;
+}
+
+.galeri-slide.galeri-rusak img {
+    visibility: hidden;
+    height: 280px;
+}
+
+.galeri-slide.galeri-rusak::before {
+    content: "Foto tidak dapat dimuat";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9db3a8;
+    font-size: 14px;
+}
+
+.galeri-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 34px 16px 14px;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.4;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .78));
+    pointer-events: none;
+}
+
+.galeri-nav {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .45);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background .2s;
+}
+
+.galeri-carousel .carousel-control-prev,
+.galeri-carousel .carousel-control-next {
+    width: 14%;
+    opacity: 1;
+}
+
+.galeri-carousel .carousel-control-prev:hover .galeri-nav,
+.galeri-carousel .carousel-control-next:hover .galeri-nav {
+    background: rgba(25, 135, 84, .9);
+}
+
+.galeri-count {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.galeri-info {
+    padding: 14px 18px 16px;
+    color: var(--text);
+}
+
+.galeri-info small {
+    display: block;
+    color: var(--primary);
+    font-weight: 500;
+    margin-bottom: 2px;
+}
+
+.galeri-info h5 {
+    margin: 0;
+    font-weight: 700;
+}
+
+.galeri-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 10px;
+}
+
+.galeri-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(128, 128, 128, .4);
+    transition: .25s;
+}
+
+.galeri-dots i.on {
+    width: 20px;
+    border-radius: 4px;
+    background: var(--primary);
+}
+
+.lightbox-fig figcaption small {
+    display: block;
+    color: #b7d9c7;
+    font-weight: 400;
+}
+
+.lightbox-fig figcaption .lightbox-no {
+    margin-top: 4px;
+    color: #9aa;
+}
+
+@media (max-width: 575.98px) {
+
+    .galeri-slide img,
+    .galeri-slide.galeri-rusak img {
+        height: 240px;
+    }
+
+    .galeri-carousel .carousel-control-prev,
+    .galeri-carousel .carousel-control-next {
+        width: 18%;
+    }
+}

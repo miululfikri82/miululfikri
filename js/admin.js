@@ -1072,6 +1072,20 @@ let galeriAntrian = []; // { id, file, url (pratinjau), status }
 let galeriData = [];
 let galeriSudahDimuat = false;
 let galeriSedangUnggah = false;
+let galeriDipilih = new Set(); // id kegiatan yang dicentang untuk digabung
+let galeriAlbumBaruId = null; // id kegiatan yang sedang diisi (supaya coba-ulang tidak membuat kegiatan ganda)
+
+// Daftar foto sebuah kegiatan: [{url, caption}]. Baris lama (1 foto) => daftar berisi 1 foto.
+function galeriFotoDari(d) {
+    let arr = [];
+    try {
+        const x = typeof d.foto_list === "string" ? JSON.parse(d.foto_list || "[]") : d.foto_list;
+        if (Array.isArray(x)) arr = x;
+    } catch (e) { /* abaikan */ }
+    arr = arr.filter((f) => f && f.url).map((f) => ({ url: String(f.url), caption: String(f.caption || "") }));
+    if (!arr.length && d.foto_url) arr = [{ url: String(d.foto_url), caption: "" }];
+    return arr;
+}
 
 function galeriEsc(t) {
     return String(t === null || t === undefined ? "" : t)
@@ -1141,9 +1155,13 @@ function galeriRenderAntrian() {
     const label = { wait: "", proses: "Mengunggah...", ok: "Berhasil", err: "Gagal" };
     box.innerHTML = galeriAntrian.map((it) => `
         <div class="gp-item" title="${galeriEsc(it.file.name)}">
-            <img src="${it.url}" alt="">
-            ${galeriSedangUnggah ? "" : `<button type="button" class="gp-x" data-gp-hapus="${it.id}" aria-label="Hapus dari daftar">&times;</button>`}
-            ${it.status !== "wait" ? `<div class="gp-state">${label[it.status]}</div>` : ""}
+            <div class="gp-img">
+                <img src="${it.url}" alt="">
+                ${galeriSedangUnggah ? "" : `<button type="button" class="gp-x" data-gp-hapus="${it.id}" aria-label="Hapus dari daftar">&times;</button>`}
+                ${it.status !== "wait" ? `<div class="gp-state">${label[it.status]}</div>` : ""}
+            </div>
+            <input type="text" class="form-control form-control-sm gp-cap" data-gp-cap="${it.id}" maxlength="200"
+                placeholder="Caption foto (opsional)" value="${galeriEsc(it.caption || "")}"${galeriSedangUnggah ? " disabled" : ""}>
         </div>`).join("");
 }
 
@@ -1155,7 +1173,7 @@ function galeriTambahFile(fileList) {
             ditolak++;
             return;
         }
-        galeriAntrian.push({ id: "g" + Date.now() + Math.random().toString(36).slice(2, 7), file: f, url: URL.createObjectURL(f), status: "wait" });
+        galeriAntrian.push({ id: "g" + Date.now() + Math.random().toString(36).slice(2, 7), file: f, url: URL.createObjectURL(f), status: "wait", caption: "" });
     });
     status.innerHTML = ditolak
         ? `<span class="text-warning-emphasis">${ditolak} file dilewati (bukan gambar, lebih dari 25 MB, atau melebihi ${GALERI_MAKS_FILE} foto).</span>`
@@ -1166,6 +1184,7 @@ function galeriTambahFile(fileList) {
 function galeriBersihkanAntrian() {
     galeriAntrian.forEach((it) => URL.revokeObjectURL(it.url));
     galeriAntrian = [];
+    galeriAlbumBaruId = null;
     galeriRenderAntrian();
 }
 
@@ -1179,12 +1198,15 @@ async function galeriUnggah(form) {
         return;
     }
     const data = new FormData(form);
+    const targetId = document.getElementById("galeriTarget").value; // "" = kegiatan baru
+    let albumId = targetId || galeriAlbumBaruId;
     const total = galeriAntrian.length;
     let berhasil = 0;
     galeriSedangUnggah = true;
     btn.disabled = true;
     wrap.style.display = "";
     bar.style.width = "0%";
+    galeriRenderAntrian();
 
     for (let i = 0; i < galeriAntrian.length; i++) {
         const it = galeriAntrian[i];
@@ -1194,16 +1216,21 @@ async function galeriUnggah(form) {
         status.innerHTML = `<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Mengunggah ${i + 1} dari ${total}...</span>`;
         try {
             const k = await galeriKecilkan(it.file);
-            const res = await postAction({
-                action: "add_galeri",
-                kunci: ADMIN_PASSWORD,
-                tanggal: data.get("tanggal"),
-                judul: data.get("judul"),
-                kategori: data.get("kategori"),
-                foto_base64: k.base64,
-                foto_mime: k.mime,
-                foto_nama: k.nama,
-            });
+            const foto = { foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama, caption: it.caption || "" };
+            let res;
+            if (albumId) {
+                res = await postAction({ action: "add_foto_galeri", kunci: ADMIN_PASSWORD, id: albumId, ...foto });
+            } else {
+                res = await postAction({
+                    action: "add_galeri",
+                    kunci: ADMIN_PASSWORD,
+                    tanggal: data.get("tanggal"),
+                    judul: data.get("judul"),
+                    kategori: data.get("kategori"),
+                    ...foto,
+                });
+                if (res && res.result === "success" && res.id) { albumId = res.id; galeriAlbumBaruId = res.id; }
+            }
             if (!res || res.result !== "success") throw new Error((res && res.message) || "Ditolak server");
             it.status = "ok";
             berhasil++;
@@ -1219,18 +1246,43 @@ async function galeriUnggah(form) {
     btn.disabled = false;
     const gagal = galeriAntrian.filter((it) => it.status === "err");
     if (!gagal.length) {
-        status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${berhasil} foto berhasil diunggah.</span>`;
+        status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${berhasil} foto berhasil disimpan.</span>`;
         galeriBersihkanAntrian();
         document.getElementById("galeriFiles").value = "";
+        form.querySelector('[name="judul"]').value = "";
     } else {
         // buang yang sukses dari daftar, sisakan yang gagal supaya bisa dicoba lagi
         galeriAntrian.filter((it) => it.status === "ok").forEach((it) => URL.revokeObjectURL(it.url));
         galeriAntrian = gagal.map((it) => Object.assign(it, { status: "wait" }));
         galeriRenderAntrian();
-        status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle-fill"></i> ${berhasil} berhasil, ${gagal.length} gagal (${galeriEsc(gagal[0].pesan || "")}). Foto yang gagal masih ada di daftar; klik Unggah Foto untuk mencoba lagi.</span>`;
+        status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle-fill"></i> ${berhasil} berhasil, ${gagal.length} gagal (${galeriEsc(gagal[0].pesan || "")}). Foto yang gagal masih ada di daftar; klik Simpan Kegiatan untuk mencoba lagi (foto akan masuk ke kegiatan yang sama).</span>`;
     }
     setTimeout(() => { wrap.style.display = "none"; }, 800);
     if (berhasil) muatGaleri();
+}
+
+// Isian nama/tanggal/kategori tidak dipakai saat foto ditambahkan ke kegiatan yang sudah ada
+function galeriAturTarget() {
+    const sel = document.getElementById("galeriTarget");
+    const form = document.getElementById("formGaleri");
+    if (!sel || !form) return;
+    const lama = !!sel.value;
+    ["tanggal", "kategori", "judul"].forEach((n) => { form.querySelector(`[name="${n}"]`).disabled = lama; });
+    form.querySelector('[name="judul"]').required = !lama;
+    form.querySelector('[name="tanggal"]').required = !lama;
+    galeriAlbumBaruId = null;
+}
+
+function galeriIsiTarget() {
+    const sel = document.getElementById("galeriTarget");
+    if (!sel) return;
+    const dipilih = sel.value;
+    sel.innerHTML = '<option value="">+ Kegiatan baru</option>' + galeriData.map((d) => {
+        const n = galeriFotoDari(d).length;
+        return `<option value="${galeriEsc(d.id)}">${galeriEsc(d.judul || "(tanpa nama)")}${d.tanggal ? " \u2022 " + galeriEsc(galeriTanggalTampil(d.tanggal)) : ""} (${n} foto)</option>`;
+    }).join("");
+    sel.value = galeriData.some((d) => String(d.id) === dipilih) ? dipilih : "";
+    galeriAturTarget();
 }
 
 function galeriRenderList() {
@@ -1242,21 +1294,34 @@ function galeriRenderList() {
     jumlah.textContent = galeriData.length;
     list.className = tampil.length ? "galeri-admin-grid" : "text-muted";
     if (!tampil.length) {
-        list.innerHTML = galeriData.length ? "Tidak ada foto yang cocok." : "Belum ada foto yang diunggah.";
+        list.innerHTML = galeriData.length ? "Tidak ada kegiatan yang cocok." : "Belum ada kegiatan yang diunggah.";
         return;
     }
     list.innerHTML = tampil.map((d) => `
-        <div class="ga-card">
+        <div class="ga-card${galeriDipilih.has(String(d.id)) ? " dipilih" : ""}">
             <img src="${galeriEsc(galeriUrlGambar(d.foto_url, 400))}" alt="${galeriEsc(d.judul)}" loading="lazy" onerror="this.style.opacity=.3">
+            <input type="checkbox" class="ga-pilih" data-ga-pilih="${galeriEsc(d.id)}" aria-label="Pilih untuk digabung"${galeriDipilih.has(String(d.id)) ? " checked" : ""}>
+            <span class="ga-badge"><i class="bi bi-images"></i> ${galeriFotoDari(d).length}</span>
             <div class="ga-body">
                 <div class="ga-title" title="${galeriEsc(d.judul)}">${galeriEsc(d.judul) || "<em>(tanpa judul)</em>"}</div>
                 <div class="text-muted">${galeriEsc(d.kategori)}${d.kategori && d.tanggal ? " &bull; " : ""}${galeriEsc(galeriTanggalTampil(d.tanggal))}</div>
                 <div class="d-flex gap-1 mt-2">
                     <button class="btn btn-sm btn-outline-success flex-grow-1" data-ga-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i> Ubah</button>
-                    <button class="btn btn-sm btn-outline-danger" data-ga-hapus="${galeriEsc(d.id)}" aria-label="Hapus foto"><i class="bi bi-trash"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" data-ga-hapus="${galeriEsc(d.id)}" aria-label="Hapus kegiatan"><i class="bi bi-trash"></i></button>
                 </div>
             </div>
         </div>`).join("");
+}
+
+function galeriPerbaruiBarGabung() {
+    const ada = new Set(galeriData.map((d) => String(d.id)));
+    galeriDipilih = new Set([...galeriDipilih].filter((id) => ada.has(id)));
+    const n = galeriDipilih.size;
+    const bar = document.getElementById("galeriGabungBar");
+    if (!bar) return;
+    bar.style.display = n ? "flex" : "none";
+    document.getElementById("galeriGabungJumlah").textContent = n;
+    document.getElementById("galeriGabungBtn").disabled = n < 2;
 }
 
 function muatGaleri() {
@@ -1275,6 +1340,8 @@ function muatGaleri() {
             perbaruiKotakPindah("galeri", data);
             galeriSudahDimuat = true;
             galeriRenderList();
+            galeriIsiTarget();
+            galeriPerbaruiBarGabung();
         })
         .catch((err) => {
             list.className = "text-danger";
@@ -1306,14 +1373,124 @@ document.addEventListener("DOMContentLoaded", () => {
         galeriAntrian = galeriAntrian.filter((x) => x.id !== b.dataset.gpHapus);
         galeriRenderAntrian();
     });
+    document.getElementById("galeriPreview")?.addEventListener("input", (e) => {
+        const c = e.target.closest("[data-gp-cap]");
+        const it = c && galeriAntrian.find((x) => x.id === c.dataset.gpCap);
+        if (it) it.caption = c.value;
+    });
+    document.getElementById("galeriTarget")?.addEventListener("change", galeriAturTarget);
     document.getElementById("formGaleri")?.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!galeriSedangUnggah) galeriUnggah(this);
     });
 
+    // gabungkan kegiatan
+    const gabungEl = document.getElementById("galeriGabungModal");
+    const gabungModal = gabungEl ? new bootstrap.Modal(gabungEl) : null;
+    document.getElementById("galeriList")?.addEventListener("change", (e) => {
+        const c = e.target.closest("[data-ga-pilih]");
+        if (!c) return;
+        if (c.checked) galeriDipilih.add(c.dataset.gaPilih); else galeriDipilih.delete(c.dataset.gaPilih);
+        c.closest(".ga-card").classList.toggle("dipilih", c.checked);
+        galeriPerbaruiBarGabung();
+    });
+    document.getElementById("galeriGabungBatal")?.addEventListener("click", () => {
+        galeriDipilih.clear();
+        galeriRenderList();
+        galeriPerbaruiBarGabung();
+    });
+    document.getElementById("galeriGabungBtn")?.addEventListener("click", () => {
+        const terpilih = galeriData.filter((d) => galeriDipilih.has(String(d.id)));
+        if (terpilih.length < 2) return;
+        // saran kegiatan utama: yang fotonya paling banyak
+        const saran = terpilih.reduce((a, b) => (galeriFotoDari(b).length > galeriFotoDari(a).length ? b : a));
+        document.getElementById("galeriGabungPilihan").innerHTML = terpilih.map((d) => `
+            <label class="d-flex align-items-center gap-2 p-2 border rounded mb-2" style="cursor:pointer;">
+                <input type="radio" name="galeriGabungUtama" value="${galeriEsc(d.id)}"${d.id === saran.id ? " checked" : ""}>
+                <img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
+                <span class="small"><b>${galeriEsc(d.judul || "(tanpa nama)")}</b><br><span class="text-muted">${galeriEsc(galeriTanggalTampil(d.tanggal))} &bull; ${galeriFotoDari(d).length} foto</span></span>
+            </label>`).join("");
+        const total = new Set(terpilih.flatMap((d) => galeriFotoDari(d).map((f) => f.url))).size;
+        document.getElementById("galeriGabungStatus").innerHTML = total > 60
+            ? `<span class="text-danger">Total ${total} foto, melebihi batas 60 foto per kegiatan.</span>`
+            : `<span class="text-muted">Hasil gabungan: ${total} foto.</span>`;
+        gabungModal.show();
+    });
+    document.getElementById("galeriGabungYa")?.addEventListener("click", function () {
+        const utama = document.querySelector('input[name="galeriGabungUtama"]:checked');
+        const st = document.getElementById("galeriGabungStatus");
+        if (!utama) return;
+        const sumber = galeriData
+            .filter((d) => galeriDipilih.has(String(d.id)) && String(d.id) !== utama.value)
+            .sort((a, b) => new Date(a.tanggal || 0) - new Date(b.tanggal || 0)) // foto sumber diurutkan dari yang paling lama
+            .map((d) => d.id);
+        this.disabled = true;
+        st.innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Menggabungkan...</span>';
+        postAction({ action: "gabung_galeri", kunci: ADMIN_PASSWORD, id: utama.value, sumber_ids: sumber })
+            .then((res) => {
+                if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menggabungkan");
+                galeriDipilih.clear();
+                gabungModal.hide();
+                muatGaleri();
+            })
+            .catch((err) => {
+                const hint = /tidak dikenali|Aksi tidak/i.test(err.message) ? " Deploy ulang Code.gs terbaru." : "";
+                st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}${hint}</span>`;
+            })
+            .finally(() => { this.disabled = false; });
+    });
+
     // ubah & hapus
     const modalEl = document.getElementById("galeriEditModal");
     const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+    let editFoto = []; // [{url, caption}] urutan & caption yang sedang diedit
+
+    function renderEditFoto() {
+        const box = document.getElementById("galeriEditFotos");
+        document.getElementById("galeriEditJumlah").textContent = editFoto.length;
+        box.innerHTML = editFoto.map((f, i) => `
+            <div class="ge-row" data-i="${i}">
+                <img src="${galeriEsc(galeriUrlGambar(f.url, 200))}" alt="" onerror="this.style.opacity=.3">
+                <div class="ge-cap">
+                    <div class="ge-no">${i === 0 ? "Foto sampul" : "Foto " + (i + 1)}</div>
+                    <input type="text" class="form-control form-control-sm" data-ge-cap="${i}" maxlength="200" placeholder="Caption foto (opsional)" value="${galeriEsc(f.caption)}">
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" data-ge-naik="${i}" ${i === 0 ? "disabled" : ""} aria-label="Geser ke atas"><i class="bi bi-arrow-up"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" data-ge-turun="${i}" ${i === editFoto.length - 1 ? "disabled" : ""} aria-label="Geser ke bawah"><i class="bi bi-arrow-down"></i></button>
+                    <button type="button" class="btn btn-outline-danger" data-ge-hapus="${i}" ${editFoto.length < 2 ? "disabled" : ""} aria-label="Hapus foto"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>`).join("");
+    }
+
+    document.getElementById("galeriEditFotos")?.addEventListener("input", (e) => {
+        const c = e.target.closest("[data-ge-cap]");
+        if (c) editFoto[Number(c.dataset.geCap)].caption = c.value;
+    });
+    document.getElementById("galeriEditFotos")?.addEventListener("click", (e) => {
+        const naik = e.target.closest("[data-ge-naik]");
+        const turun = e.target.closest("[data-ge-turun]");
+        const hapus = e.target.closest("[data-ge-hapus]");
+        if (naik) {
+            const i = Number(naik.dataset.geNaik);
+            [editFoto[i - 1], editFoto[i]] = [editFoto[i], editFoto[i - 1]];
+        } else if (turun) {
+            const i = Number(turun.dataset.geTurun);
+            [editFoto[i + 1], editFoto[i]] = [editFoto[i], editFoto[i + 1]];
+        } else if (hapus) {
+            if (!confirm("Buang foto ini dari kegiatan? File di Google Drive dibuang saat Anda klik Simpan.")) return;
+            editFoto.splice(Number(hapus.dataset.geHapus), 1);
+        } else return;
+        renderEditFoto();
+    });
+
+    document.getElementById("galeriEditTambah")?.addEventListener("click", () => {
+        const id = document.getElementById("galeriEditId").value;
+        modal.hide();
+        const sel = document.getElementById("galeriTarget");
+        if (sel) { sel.value = id; galeriAturTarget(); sel.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    });
+
     document.getElementById("galeriList")?.addEventListener("click", (e) => {
         const ed = e.target.closest("[data-ga-edit]");
         const hp = e.target.closest("[data-ga-hapus]");
@@ -1324,12 +1501,12 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("galeriEditJudul").value = d.judul || "";
             document.getElementById("galeriEditKategori").value = d.kategori || "";
             document.getElementById("galeriEditTanggal").value = galeriTanggalInput(d.tanggal);
-            document.getElementById("galeriEditThumb").src = galeriUrlGambar(d.foto_url, 400);
             document.getElementById("galeriEditStatus").textContent = "";
-            document.getElementById("galeriEditFoto").value = "";
+            editFoto = galeriFotoDari(d);
+            renderEditFoto();
             modal.show();
         } else if (hp) {
-            if (!confirm("Hapus foto ini dari galeri? File di Google Drive juga akan dibuang ke tempat sampah.")) return;
+            if (!confirm("Hapus seluruh kegiatan ini beserta semua fotonya? File di Google Drive juga akan dibuang ke tempat sampah.")) return;
             hp.disabled = true;
             postAction({ action: "delete_galeri", kunci: ADMIN_PASSWORD, id: hp.dataset.gaHapus })
                 .then((res) => {
@@ -1339,24 +1516,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 .catch((err) => { alert(err.message); hp.disabled = false; });
         }
     });
-    document.getElementById("galeriEditSimpan")?.addEventListener("click", async function () {
+    document.getElementById("galeriEditSimpan")?.addEventListener("click", function () {
         const st = document.getElementById("galeriEditStatus");
         const judul = document.getElementById("galeriEditJudul").value.trim();
-        if (!judul) { st.innerHTML = '<span class="text-danger">Judul tidak boleh kosong.</span>'; return; }
+        if (!judul) { st.innerHTML = '<span class="text-danger">Nama kegiatan tidak boleh kosong.</span>'; return; }
         this.disabled = true;
-        let foto = {};
-        const berkas = document.getElementById("galeriEditFoto").files[0];
-        if (berkas) {
-            st.innerHTML = '<span class="text-muted">Memproses foto...</span>';
-            try {
-                const k = await galeriKecilkan(berkas);
-                foto = { foto_base64: k.base64, foto_mime: k.mime, foto_nama: k.nama };
-            } catch (err) {
-                st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`;
-                this.disabled = false;
-                return;
-            }
-        }
+        st.innerHTML = '<span class="text-muted">Menyimpan...</span>';
         postAction({
             action: "update_galeri",
             kunci: ADMIN_PASSWORD,
@@ -1364,7 +1529,7 @@ document.addEventListener("DOMContentLoaded", () => {
             judul,
             kategori: document.getElementById("galeriEditKategori").value.trim(),
             tanggal: document.getElementById("galeriEditTanggal").value,
-            ...foto,
+            foto_list: editFoto.map((f) => ({ url: f.url, caption: f.caption.trim() })),
         })
             .then((res) => {
                 if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan");

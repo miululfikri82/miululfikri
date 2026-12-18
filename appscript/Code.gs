@@ -313,14 +313,42 @@ function adminKeyValid(body) {
 }
 
 /* ============ GALERI FOTO ============
-Sheet "Galeri": id, tanggal, judul, kategori, foto_url
+Sheet "Galeri": id, tanggal, judul, kategori, foto_url, foto_list
+Satu baris = satu KEGIATAN (album). foto_url = foto sampul (foto pertama).
+foto_list = teks JSON: [{"url":"...","caption":"..."}, ...] (banyak foto, tiap foto punya caption).
+Baris lama tanpa foto_list tetap dianggap album berisi 1 foto (foto_url).
 Foto diunggah ke folder Drive "Foto Galeri Website".
 Aksi tulis (add/update/delete) memakai pemeriksaan ADMIN_KEY yang sama
 dengan Pengaturan Website.
 */
-var GALERI_HEADERS = ["id", "tanggal", "judul", "kategori", "foto_url"];
+var GALERI_HEADERS = ["id", "tanggal", "judul", "kategori", "foto_url", "foto_list"];
+var GALERI_MAKS_FOTO = 60; // batas foto per kegiatan
+var GALERI_MAKS_CAPTION = 200;
 var GALERI_FOLDER = "Foto Galeri Website";
 
+// Baca foto_list dari sel Sheet. Baris lama (tanpa foto_list) => 1 foto dari foto_url.
+function bacaFotoList(fotoListTeks, fotoUrl) {
+  var hasil = [];
+  try {
+    var arr = JSON.parse(String(fotoListTeks || "[]"));
+    if (Array.isArray(arr)) {
+      arr.forEach(function (it) {
+        var u = it && String(it.url || "").trim();
+        if (u) hasil.push({ url: u, caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION) });
+      });
+    }
+  } catch (err) { /* JSON rusak: pakai cadangan di bawah */ }
+  if (!hasil.length && fotoUrl) hasil.push({ url: String(fotoUrl).trim(), caption: "" });
+  return hasil;
+}
+
+function validasiFotoGambar(body) {
+  if (!/^image\//i.test(String(body.foto_mime || ""))) return "File harus berupa gambar.";
+  if (String(body.foto_base64).length > 9 * 1024 * 1024) return "Ukuran foto terlalu besar.";
+  return "";
+}
+
+// Buat kegiatan baru dengan 1 foto pertama. Foto berikutnya ditambah lewat add_foto_galeri.
 function addGaleri(body) {
   if (!adminKeyValid(body)) {
     return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
@@ -329,12 +357,8 @@ function addGaleri(body) {
   ensureColumns(sh, GALERI_HEADERS);
   var fotoUrl = String(body.foto_url || "").trim();
   if (body.foto_base64) {
-    if (!/^image\//i.test(String(body.foto_mime || ""))) {
-      return jsonOutput({ result: "error", message: "File harus berupa gambar." });
-    }
-    if (String(body.foto_base64).length > 9 * 1024 * 1024) {
-      return jsonOutput({ result: "error", message: "Ukuran foto terlalu besar." });
-    }
+    var salah = validasiFotoGambar(body);
+    if (salah) return jsonOutput({ result: "error", message: salah });
     fotoUrl = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
     if (!fotoUrl) {
       return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
@@ -344,42 +368,163 @@ function addGaleri(body) {
     return jsonOutput({ result: "error", message: "Foto belum dipilih." });
   }
   var id = Utilities.getUuid();
-  sh.appendRow([
-    id,
-    body.tanggal || new Date(),
-    String(body.judul || "").substring(0, 150),
-    String(body.kategori || "").substring(0, 60),
-    fotoUrl
-  ]);
+  var daftar = [{ url: fotoUrl, caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION) }];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = ensureColumns(sh, GALERI_HEADERS);
+    var o = {
+      id: id,
+      tanggal: body.tanggal || new Date(),
+      judul: String(body.judul || "").substring(0, 150),
+      kategori: String(body.kategori || "").substring(0, 60),
+      foto_url: fotoUrl,
+      foto_list: JSON.stringify(daftar)
+    };
+    sh.appendRow(headers.map(function (h) { return o[h] === undefined ? "" : o[h]; }));
+  } finally {
+    lock.releaseLock();
+  }
   return jsonOutput({ result: "success", id: id, foto_url: fotoUrl });
 }
 
+// Tambah 1 foto (beserta caption) ke kegiatan yang sudah ada.
+function addFotoGaleri(body) {
+  if (!adminKeyValid(body)) {
+    return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  }
+  if (!body.foto_base64) return jsonOutput({ result: "error", message: "Foto belum dipilih." });
+  var salah = validasiFotoGambar(body);
+  if (salah) return jsonOutput({ result: "error", message: salah });
+  var sh = sheet("Galeri");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = ensureColumns(sh, GALERI_HEADERS);
+    var row = findRowById(sh, body.id);
+    if (row === -1) return jsonOutput({ result: "error", message: "Kegiatan tidak ditemukan" });
+    var kUrl = headers.indexOf("foto_url") + 1;
+    var kList = headers.indexOf("foto_list") + 1;
+    var daftar = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue());
+    if (daftar.length >= GALERI_MAKS_FOTO) {
+      return jsonOutput({ result: "error", message: "Satu kegiatan maksimal " + GALERI_MAKS_FOTO + " foto." });
+    }
+    var url = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+    if (!url) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+    daftar.push({ url: url, caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION) });
+    sh.getRange(row, kList).setValue(JSON.stringify(daftar));
+    sh.getRange(row, kUrl).setValue(daftar[0].url);
+    return jsonOutput({ result: "success", foto_url: url, jumlah: daftar.length });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Ubah data kegiatan. body.foto_list (opsional) = urutan/caption baru; foto yang dibuang dari
+// daftar ikut dihapus dari Drive. Hanya URL yang sudah ada di kegiatan itu yang diterima.
 function updateGaleri(body) {
   if (!adminKeyValid(body)) {
     return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
   }
   var sh = sheet("Galeri");
-  var headers = ensureColumns(sh, GALERI_HEADERS);
-  var row = findRowById(sh, body.id);
-  if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
-  if (body.foto_base64) {
-    if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
-      return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = ensureColumns(sh, GALERI_HEADERS);
+    var row = findRowById(sh, body.id);
+    if (row === -1) return jsonOutput({ result: "error", message: "Kegiatan tidak ditemukan" });
+    var kUrl = headers.indexOf("foto_url") + 1;
+    var kList = headers.indexOf("foto_list") + 1;
+    var lama = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue());
+
+    if (body.foto_base64) { // cara lama: ganti foto sampul
+      if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
+        return jsonOutput({ result: "error", message: "Foto harus gambar dan maksimal sekitar 6 MB." });
+      }
+      var fotoBaru = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
+      if (!fotoBaru) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
+      var fotoLama = lama.length ? lama[0].url : "";
+      if (lama.length) lama[0].url = fotoBaru; else lama.push({ url: fotoBaru, caption: "" });
+      sh.getRange(row, kUrl).setValue(fotoBaru);
+      sh.getRange(row, kList).setValue(JSON.stringify(lama));
+      buangFileDrive(fotoLama, GALERI_FOLDER);
     }
-    var fotoBaru = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
-    if (!fotoBaru) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
-    var kolomFoto = headers.indexOf("foto_url") + 1;
-    var fotoLama = String(sh.getRange(row, kolomFoto).getValue() || "");
-    sh.getRange(row, kolomFoto).setValue(fotoBaru);
-    buangFileDrive(fotoLama, GALERI_FOLDER);
+
+    if (Array.isArray(body.foto_list)) {
+      var ada = {};
+      lama.forEach(function (it) { ada[it.url] = true; });
+      var baru = [], dipakai = {};
+      body.foto_list.forEach(function (it) {
+        var u = String((it && it.url) || "").trim();
+        if (!u || !ada[u] || dipakai[u]) return;
+        dipakai[u] = true;
+        baru.push({ url: u, caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION) });
+      });
+      if (!baru.length) {
+        return jsonOutput({ result: "error", message: "Kegiatan minimal punya 1 foto. Untuk membuang semuanya, hapus kegiatannya." });
+      }
+      lama.forEach(function (it) { if (!dipakai[it.url]) buangFileDrive(it.url, GALERI_FOLDER); });
+      sh.getRange(row, kList).setValue(JSON.stringify(baru));
+      sh.getRange(row, kUrl).setValue(baru[0].url);
+    }
+
+    ["tanggal", "judul", "kategori"].forEach(function (k) {
+      if (k in body) {
+        var nilai = k === "tanggal" ? body[k] : String(body[k]).substring(0, k === "judul" ? 150 : 60);
+        sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai);
+      }
+    });
+    return jsonOutput({ result: "success" });
+  } finally {
+    lock.releaseLock();
   }
-  ["tanggal", "judul", "kategori"].forEach(function (k) {
-    if (k in body) {
-      var nilai = k === "tanggal" ? body[k] : String(body[k]).substring(0, k === "judul" ? 150 : 60);
-      sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai);
+}
+
+// Gabungkan beberapa kegiatan ke satu kegiatan utama. Foto (beserta caption) dipindahkan,
+// kegiatan sumber dihapus TANPA membuang file fotonya dari Drive.
+function gabungGaleri(body) {
+  if (!adminKeyValid(body)) {
+    return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  }
+  var sumberIds = Array.isArray(body.sumber_ids) ? body.sumber_ids : [];
+  sumberIds = sumberIds.filter(function (x, i) { return x && String(x) !== String(body.id) && sumberIds.indexOf(x) === i; });
+  if (!body.id || !sumberIds.length) {
+    return jsonOutput({ result: "error", message: "Pilih kegiatan utama dan minimal satu kegiatan lain." });
+  }
+  var sh = sheet("Galeri");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = ensureColumns(sh, GALERI_HEADERS);
+    var kUrl = headers.indexOf("foto_url") + 1;
+    var kList = headers.indexOf("foto_list") + 1;
+    var rowUtama = findRowById(sh, body.id);
+    if (rowUtama === -1) return jsonOutput({ result: "error", message: "Kegiatan utama tidak ditemukan" });
+    var daftar = bacaFotoList(sh.getRange(rowUtama, kList).getValue(), sh.getRange(rowUtama, kUrl).getValue());
+    var ada = {};
+    daftar.forEach(function (it) { ada[it.url] = true; });
+    var baris = [];
+    for (var i = 0; i < sumberIds.length; i++) {
+      var r = findRowById(sh, sumberIds[i]);
+      if (r === -1) return jsonOutput({ result: "error", message: "Ada kegiatan yang tidak ditemukan. Muat ulang daftar lalu coba lagi." });
+      bacaFotoList(sh.getRange(r, kList).getValue(), sh.getRange(r, kUrl).getValue()).forEach(function (it) {
+        if (!ada[it.url]) { ada[it.url] = true; daftar.push(it); }
+      });
+      baris.push(sumberIds[i]);
     }
-  });
-  return jsonOutput({ result: "success" });
+    if (daftar.length > GALERI_MAKS_FOTO) {
+      return jsonOutput({ result: "error", message: "Hasil gabungan " + daftar.length + " foto, melebihi batas " + GALERI_MAKS_FOTO + " foto per kegiatan." });
+    }
+    sh.getRange(rowUtama, kList).setValue(JSON.stringify(daftar));
+    sh.getRange(rowUtama, kUrl).setValue(daftar[0].url);
+    baris.forEach(function (id) {
+      var r2 = findRowById(sh, id); // dicari ulang: nomor baris bergeser setelah ada yang dihapus
+      if (r2 !== -1) sh.deleteRow(r2);
+    });
+    return jsonOutput({ result: "success", jumlah: daftar.length, digabung: baris.length });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function deleteGaleri(body) {
@@ -389,10 +534,10 @@ function deleteGaleri(body) {
   var sh = sheet("Galeri");
   var headers = ensureColumns(sh, GALERI_HEADERS);
   var row = findRowById(sh, body.id);
-  if (row === -1) return jsonOutput({ result: "error", message: "Foto tidak ditemukan" });
-  var url = String(sh.getRange(row, headers.indexOf("foto_url") + 1).getValue() || "");
+  if (row === -1) return jsonOutput({ result: "error", message: "Kegiatan tidak ditemukan" });
+  var daftar = bacaFotoList(sh.getRange(row, headers.indexOf("foto_list") + 1).getValue(), sh.getRange(row, headers.indexOf("foto_url") + 1).getValue());
   sh.deleteRow(row);
-  buangFileDrive(url, GALERI_FOLDER);
+  daftar.forEach(function (it) { buangFileDrive(it.url, GALERI_FOLDER); });
   return jsonOutput({ result: "success" });
 }
 
@@ -579,6 +724,14 @@ function pindahFoto(body) {
   var url = simpanFileKeDrive(cfg.folder, body.foto_base64, body.foto_nama, body.foto_mime);
   if (!url) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
   sh.getRange(row, kolom).setValue(url);
+  if (String(body.jenis) === "galeri") { // samakan juga daftar foto kegiatan
+    var kList = headers.indexOf("foto_list") + 1;
+    var daftar = bacaFotoList(sh.getRange(row, kList).getValue(), "");
+    if (daftar.length) {
+      daftar.forEach(function (it) { if (it.url === lama) it.url = url; });
+      sh.getRange(row, kList).setValue(JSON.stringify(daftar));
+    }
+  }
   buangFileDrive(lama, cfg.folder); // hanya berlaku bila foto lama memang file Drive di folder tsb
   return jsonOutput({ result: "success", foto_url: url });
 }
@@ -771,6 +924,12 @@ function doPost(e) {
   }
   if (action === "add_galeri") {
     return addGaleri(body);
+  }
+  if (action === "add_foto_galeri") {
+    return addFotoGaleri(body);
+  }
+  if (action === "gabung_galeri") {
+    return gabungGaleri(body);
   }
   if (action === "update_galeri") {
     return updateGaleri(body);
