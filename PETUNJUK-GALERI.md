@@ -1,32 +1,33 @@
-# Update: Galeri per Kegiatan (banyak foto, bisa digeser, ada caption)
+# Update: Tanggal per Foto di Galeri
 
 Isi zip = HANYA file yang berubah. Timpa file bernama sama di proyek Anda.
 Diubah : appscript/Code.gs, js/content.js, js/admin.js, admin.html, css/style.css,
-         dan semua halaman *.html (hanya angka versi ?v= di tag CSS/JS supaya cache browser diperbarui).
+         dan halaman *.html yang memuat file tsb (hanya angka versi ?v= supaya cache browser diperbarui).
 
 ## Langkah (urut)
 1. Timpa file, commit, push.
 2. Apps Script: ganti isi Code.gs > Deploy > Kelola deployment > pensil > Versi baru > Deploy.
-   (Kolom baru `foto_list` di sheet Galeri dibuat otomatis, tidak perlu mengubah Sheet.)
+   (Tidak perlu mengubah Sheet. Tanggal disimpan di dalam kolom `foto_list`.)
 3. Buka admin.html (Ctrl+Shift+R) > tab Kelola Galeri.
 
+## Apa yang berubah
+- Tanggal sekarang melekat di TIAP FOTO, bukan di kegiatan. Contoh satu bagian "Renang":
+  foto 1 + caption + tanggal, foto 2 + caption + tanggal, dst. Tiap foto bisa beda tanggal.
+- Kolom "Tanggal kegiatan" di form dan di jendela Ubah dihapus. Kegiatan hanya punya Nama dan Kategori.
+
 ## Cara pakai di Admin
-- Kegiatan baru: pilih "+ Kegiatan baru", isi Tanggal, Kategori, Nama kegiatan (mis. Paskibra), pilih BANYAK foto,
-  isi caption di bawah tiap foto (boleh kosong), klik Simpan Kegiatan. Foto pertama jadi sampul.
-- Tambah foto ke kegiatan yang sudah ada: di kolom "Simpan ke" pilih kegiatannya, atau klik Ubah > Tambah foto.
-- Ubah caption / urutan / hapus satu foto: klik Ubah pada kegiatan. Foto yang dibuang baru dihapus dari Google Drive
-  saat klik Simpan.
-- Gabungkan kegiatan: centang kotak di pojok kiri atas beberapa kartu (minimal 2) > klik "Gabungkan kegiatan" >
-  pilih kegiatan utama (nama, kategori, tanggalnya yang dipakai) > Gabungkan. Foto + caption dari kartu lain
-  dipindahkan ke kegiatan utama (urut dari yang paling lama), kartu lainnya dihapus, file foto di Google Drive TETAP ada.
-  Maksimal 60 foto per kegiatan.
-- Hapus: tombol tong sampah menghapus SELURUH kegiatan beserta semua fotonya.
+- Unggah: pilih banyak foto. Di bawah tiap foto ada kotak TANGGAL (wajib) dan CAPTION (boleh kosong).
+  Tanggal terisi otomatis dari tanggal file foto; ubah bila kurang tepat.
+- Ubah: klik Ubah pada kegiatan. Tiap foto punya kotak tanggal dan caption, plus tombol geser urutan dan hapus.
+- Menambah foto ke kegiatan yang sudah ada: pilih kegiatannya di kolom "Simpan ke", lalu isi tanggal tiap foto baru.
+- Kartu kegiatan di admin menampilkan rentang tanggal fotonya (mis. "28 Nov 2026 - 3 Des 2026").
 
 ## Tampilan website
-- Satu kegiatan = satu kartu. Foto digeser ke samping (usap di HP, panah di komputer), muncul penghitung "1/5" dan titik penanda.
-- Caption tampil di bagian bawah foto. Klik foto untuk memperbesar; panah di pembesar hanya berpindah di dalam kegiatan itu.
+- Di tiap slide, bagian bawah foto menampilkan tanggal foto (ikon kalender) lalu caption.
+- Kartu hanya menampilkan kategori dan nama kegiatan. Tanggalnya ada di tiap slide.
+- Saat foto diperbesar, tanggal dan caption foto itu tampil di bawahnya.
 
 ## Foto lama
-- Foto yang sudah diunggah sebelumnya tetap tampil (sebagai kegiatan berisi 1 foto). Tidak ada data yang hilang.
-- Jika foto lama satu kegiatan terpecah jadi banyak kartu (mis. 5 kartu "Paskibra"), centang kartunya lalu
-  klik Gabungkan kegiatan. Setelah itu caption tiap foto bisa diisi lewat tombol Ubah.
+- Foto yang diunggah sebelum update ini belum punya tanggal sendiri, jadi otomatis memakai tanggal kegiatannya
+  dulu. Tidak ada data yang hilang. Tanggalnya bisa dikoreksi per foto lewat tombol Ubah.
+- Saat Gabungkan kegiatan, tanggal tiap kegiatan sumber ikut dibawa ke fotonya, jadi tidak hilang.

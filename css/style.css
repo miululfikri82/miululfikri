@@ -1616,6 +1616,14 @@ body.dark-mode .contact-card {
     pointer-events: none;
 }
 
+.galeri-caption .galeri-tgl {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b7d9c7;
+}
+
 .galeri-nav {
     width: 38px;
     height: 38px;

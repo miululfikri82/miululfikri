@@ -326,7 +326,10 @@ function adminKeyValid(body) {
 /* ============ GALERI FOTO ============
 Sheet "Galeri": id, tanggal, judul, kategori, foto_url, foto_list
 Satu baris = satu KEGIATAN (album). foto_url = foto sampul (foto pertama).
-foto_list = teks JSON: [{"url":"...","caption":"..."}, ...] (banyak foto, tiap foto punya caption).
+foto_list = teks JSON: [{"url":"...","caption":"...","tanggal":"yyyy-MM-dd"}, ...]
+(banyak foto, tiap foto punya caption DAN tanggal sendiri).
+Kolom "tanggal" pada baris = tanggal foto terbaru di kegiatan itu (otomatis); dipakai sebagai
+tanggal cadangan untuk foto lama yang belum punya tanggal sendiri.
 Baris lama tanpa foto_list tetap dianggap album berisi 1 foto (foto_url).
 Foto diunggah ke folder Drive "Foto Galeri Website".
 Aksi tulis (add/update/delete) memakai pemeriksaan ADMIN_KEY yang sama
@@ -337,19 +340,45 @@ var GALERI_MAKS_FOTO = 60; // batas foto per kegiatan
 var GALERI_MAKS_CAPTION = 200;
 var GALERI_FOLDER = "Foto Galeri Website";
 
+// Ubah nilai tanggal (sel Sheet bertipe Date, "yyyy-MM-dd", atau teks tanggal lain) menjadi "yyyy-MM-dd". Tidak valid => "".
+function tanggalKeTeks(v) {
+  if (!v) return "";
+  var zona = Session.getScriptTimeZone();
+  if (Object.prototype.toString.call(v) === "[object Date]") {
+    return isNaN(v.getTime()) ? "" : Utilities.formatDate(v, zona, "yyyy-MM-dd");
+  }
+  var s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? "" : Utilities.formatDate(d, zona, "yyyy-MM-dd");
+}
+
+// Tanggal foto paling baru dalam satu kegiatan ("" bila tidak ada satupun).
+function tanggalTerbaru(daftar) {
+  var t = "";
+  daftar.forEach(function (it) { if (it.tanggal && it.tanggal > t) t = it.tanggal; });
+  return t;
+}
+
 // Baca foto_list dari sel Sheet. Baris lama (tanpa foto_list) => 1 foto dari foto_url.
-function bacaFotoList(fotoListTeks, fotoUrl) {
+// tanggalAlbum (opsional) = tanggal cadangan untuk foto yang belum punya tanggal sendiri.
+function bacaFotoList(fotoListTeks, fotoUrl, tanggalAlbum) {
   var hasil = [];
+  var cadangan = tanggalKeTeks(tanggalAlbum);
   try {
     var arr = JSON.parse(String(fotoListTeks || "[]"));
     if (Array.isArray(arr)) {
       arr.forEach(function (it) {
         var u = it && String(it.url || "").trim();
-        if (u) hasil.push({ url: u, caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION) });
+        if (u) hasil.push({
+          url: u,
+          caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION),
+          tanggal: tanggalKeTeks(it && it.tanggal) || cadangan
+        });
       });
     }
   } catch (err) { /* JSON rusak: pakai cadangan di bawah */ }
-  if (!hasil.length && fotoUrl) hasil.push({ url: String(fotoUrl).trim(), caption: "" });
+  if (!hasil.length && fotoUrl) hasil.push({ url: String(fotoUrl).trim(), caption: "", tanggal: cadangan });
   return hasil;
 }
 
@@ -379,14 +408,18 @@ function addGaleri(body) {
     return jsonOutput({ result: "error", message: "Foto belum dipilih." });
   }
   var id = Utilities.getUuid();
-  var daftar = [{ url: fotoUrl, caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION) }];
+  var daftar = [{
+    url: fotoUrl,
+    caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION),
+    tanggal: tanggalKeTeks(body.tanggal) || tanggalKeTeks(new Date())
+  }];
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var headers = ensureColumns(sh, GALERI_HEADERS);
     var o = {
       id: id,
-      tanggal: body.tanggal || new Date(),
+      tanggal: daftar[0].tanggal,
       judul: String(body.judul || "").substring(0, 150),
       kategori: String(body.kategori || "").substring(0, 60),
       foto_url: fotoUrl,
@@ -416,22 +449,28 @@ function addFotoGaleri(body) {
     if (row === -1) return jsonOutput({ result: "error", message: "Kegiatan tidak ditemukan" });
     var kUrl = headers.indexOf("foto_url") + 1;
     var kList = headers.indexOf("foto_list") + 1;
-    var daftar = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue());
+    var kTgl = headers.indexOf("tanggal") + 1;
+    var daftar = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue(), sh.getRange(row, kTgl).getValue());
     if (daftar.length >= GALERI_MAKS_FOTO) {
       return jsonOutput({ result: "error", message: "Satu kegiatan maksimal " + GALERI_MAKS_FOTO + " foto." });
     }
     var url = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
     if (!url) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
-    daftar.push({ url: url, caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION) });
+    daftar.push({
+      url: url,
+      caption: String(body.caption || "").substring(0, GALERI_MAKS_CAPTION),
+      tanggal: tanggalKeTeks(body.tanggal) || tanggalKeTeks(new Date())
+    });
     sh.getRange(row, kList).setValue(JSON.stringify(daftar));
     sh.getRange(row, kUrl).setValue(daftar[0].url);
+    if (kTgl > 0) sh.getRange(row, kTgl).setValue(tanggalTerbaru(daftar));
     return jsonOutput({ result: "success", foto_url: url, jumlah: daftar.length });
   } finally {
     lock.releaseLock();
   }
 }
 
-// Ubah data kegiatan. body.foto_list (opsional) = urutan/caption baru; foto yang dibuang dari
+// Ubah data kegiatan. body.foto_list (opsional) = urutan/caption/tanggal baru; foto yang dibuang dari
 // daftar ikut dihapus dari Drive. Hanya URL yang sudah ada di kegiatan itu yang diterima.
 function updateGaleri(body) {
   if (!adminKeyValid(body)) {
@@ -446,7 +485,8 @@ function updateGaleri(body) {
     if (row === -1) return jsonOutput({ result: "error", message: "Kegiatan tidak ditemukan" });
     var kUrl = headers.indexOf("foto_url") + 1;
     var kList = headers.indexOf("foto_list") + 1;
-    var lama = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue());
+    var kTgl = headers.indexOf("tanggal") + 1;
+    var lama = bacaFotoList(sh.getRange(row, kList).getValue(), sh.getRange(row, kUrl).getValue(), sh.getRange(row, kTgl).getValue());
 
     if (body.foto_base64) { // cara lama: ganti foto sampul
       if (!/^image\//i.test(String(body.foto_mime || "")) || String(body.foto_base64).length > 9 * 1024 * 1024) {
@@ -455,21 +495,25 @@ function updateGaleri(body) {
       var fotoBaru = simpanFileKeDrive(GALERI_FOLDER, body.foto_base64, body.foto_nama, body.foto_mime);
       if (!fotoBaru) return jsonOutput({ result: "error", message: "Foto gagal disimpan ke Google Drive." });
       var fotoLama = lama.length ? lama[0].url : "";
-      if (lama.length) lama[0].url = fotoBaru; else lama.push({ url: fotoBaru, caption: "" });
+      if (lama.length) lama[0].url = fotoBaru; else lama.push({ url: fotoBaru, caption: "", tanggal: tanggalKeTeks(new Date()) });
       sh.getRange(row, kUrl).setValue(fotoBaru);
       sh.getRange(row, kList).setValue(JSON.stringify(lama));
       buangFileDrive(fotoLama, GALERI_FOLDER);
     }
 
     if (Array.isArray(body.foto_list)) {
-      var ada = {};
-      lama.forEach(function (it) { ada[it.url] = true; });
+      var ada = {}, tglLama = {};
+      lama.forEach(function (it) { ada[it.url] = true; tglLama[it.url] = it.tanggal; });
       var baru = [], dipakai = {};
       body.foto_list.forEach(function (it) {
         var u = String((it && it.url) || "").trim();
         if (!u || !ada[u] || dipakai[u]) return;
         dipakai[u] = true;
-        baru.push({ url: u, caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION) });
+        baru.push({
+          url: u,
+          caption: String((it && it.caption) || "").substring(0, GALERI_MAKS_CAPTION),
+          tanggal: tanggalKeTeks(it && it.tanggal) || tglLama[u] || ""
+        });
       });
       if (!baru.length) {
         return jsonOutput({ result: "error", message: "Kegiatan minimal punya 1 foto. Untuk membuang semuanya, hapus kegiatannya." });
@@ -477,6 +521,8 @@ function updateGaleri(body) {
       lama.forEach(function (it) { if (!dipakai[it.url]) buangFileDrive(it.url, GALERI_FOLDER); });
       sh.getRange(row, kList).setValue(JSON.stringify(baru));
       sh.getRange(row, kUrl).setValue(baru[0].url);
+      var terbaru = tanggalTerbaru(baru);
+      if (terbaru && kTgl > 0) sh.getRange(row, kTgl).setValue(terbaru);
     }
 
     ["tanggal", "judul", "kategori"].forEach(function (k) {
@@ -509,16 +555,18 @@ function gabungGaleri(body) {
     var headers = ensureColumns(sh, GALERI_HEADERS);
     var kUrl = headers.indexOf("foto_url") + 1;
     var kList = headers.indexOf("foto_list") + 1;
+    var kTgl = headers.indexOf("tanggal") + 1;
     var rowUtama = findRowById(sh, body.id);
     if (rowUtama === -1) return jsonOutput({ result: "error", message: "Kegiatan utama tidak ditemukan" });
-    var daftar = bacaFotoList(sh.getRange(rowUtama, kList).getValue(), sh.getRange(rowUtama, kUrl).getValue());
+    var daftar = bacaFotoList(sh.getRange(rowUtama, kList).getValue(), sh.getRange(rowUtama, kUrl).getValue(), sh.getRange(rowUtama, kTgl).getValue());
     var ada = {};
     daftar.forEach(function (it) { ada[it.url] = true; });
     var baris = [];
     for (var i = 0; i < sumberIds.length; i++) {
       var r = findRowById(sh, sumberIds[i]);
       if (r === -1) return jsonOutput({ result: "error", message: "Ada kegiatan yang tidak ditemukan. Muat ulang daftar lalu coba lagi." });
-      bacaFotoList(sh.getRange(r, kList).getValue(), sh.getRange(r, kUrl).getValue()).forEach(function (it) {
+      // tanggal kegiatan sumber ikut dibawa ke foto yang belum punya tanggal sendiri, supaya tidak hilang saat digabung
+      bacaFotoList(sh.getRange(r, kList).getValue(), sh.getRange(r, kUrl).getValue(), sh.getRange(r, kTgl).getValue()).forEach(function (it) {
         if (!ada[it.url]) { ada[it.url] = true; daftar.push(it); }
       });
       baris.push(sumberIds[i]);
@@ -528,6 +576,8 @@ function gabungGaleri(body) {
     }
     sh.getRange(rowUtama, kList).setValue(JSON.stringify(daftar));
     sh.getRange(rowUtama, kUrl).setValue(daftar[0].url);
+    var terbaruGabung = tanggalTerbaru(daftar);
+    if (terbaruGabung && kTgl > 0) sh.getRange(rowUtama, kTgl).setValue(terbaruGabung);
     baris.forEach(function (id) {
       var r2 = findRowById(sh, id); // dicari ulang: nomor baris bergeser setelah ada yang dihapus
       if (r2 !== -1) sh.deleteRow(r2);

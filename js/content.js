@@ -16,6 +16,13 @@ function formatTanggal(str) {
     }
 }
 
+// Tanggal foto disimpan sebagai "yyyy-MM-dd". Dibaca sebagai tanggal lokal (bukan UTC) supaya tidak mundur sehari.
+function formatTanggalFoto(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || "").trim());
+    if (!m) return formatTanggal(v);
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+}
+
 // Ubah link share Google Drive (format apa pun: /file/d/ID/view, ?id=ID, dst)
 // jadi link gambar langsung yang bisa dipakai di <img src="...">.
 // Kalau bukan link Drive, dikembalikan apa adanya (misal link gambar dari host lain).
@@ -455,37 +462,39 @@ function escapeHtml(teks) {
         .replace(/'/g, "&#39;");
 }
 
-// Daftar foto sebuah kegiatan: [{url, caption}]. Baris lama (1 foto) otomatis jadi daftar berisi 1 foto.
+// Daftar foto sebuah kegiatan: [{url, caption, tanggal}]. Tanggal melekat di tiap foto; foto lama yang belum
+// punya tanggal memakai tanggal kegiatannya. Baris lama (1 foto) otomatis jadi daftar berisi 1 foto.
 function daftarFotoKegiatan(d) {
     let arr = [];
     try {
         const x = typeof d.foto_list === "string" ? JSON.parse(d.foto_list || "[]") : d.foto_list;
         if (Array.isArray(x)) arr = x;
     } catch (e) { /* JSON rusak: pakai foto_url */ }
-    arr = arr.filter((f) => f && f.url).map((f) => ({ url: String(f.url), caption: String(f.caption || "") }));
-    if (!arr.length && d.foto_url) arr = [{ url: String(d.foto_url), caption: "" }];
+    arr = arr.filter((f) => f && f.url).map((f) => ({ url: String(f.url), caption: String(f.caption || ""), tanggal: f.tanggal || d.tanggal || "" }));
+    if (!arr.length && d.foto_url) arr = [{ url: String(d.foto_url), caption: "", tanggal: d.tanggal || "" }];
     return arr;
 }
 
 let galeriAlbumNo = 0;
 
-// Satu kegiatan = satu kartu berisi slider foto yang bisa digeser; tiap foto punya caption.
+// Satu kegiatan = satu kartu berisi slider foto yang bisa digeser; tiap foto punya caption dan tanggal sendiri.
 function renderGaleriItem(d) {
     const fotos = daftarFotoKegiatan(d);
     if (!fotos.length) return "";
     const judul = escapeHtml(d.judul || "Kegiatan Madrasah");
-    const sub = [d.kategori, d.tanggal ? formatTanggal(d.tanggal) : ""].filter(Boolean).map(escapeHtml).join(" \u2022 ");
+    const sub = escapeHtml(d.kategori || "");
     const id = "galAlbum" + (++galeriAlbumNo);
     const banyak = fotos.length > 1;
     const slides = fotos.map((f, i) => {
         const thumb = escapeHtml(ubahLinkGambar(f.url, 900));
         const penuh = escapeHtml(ubahLinkGambar(f.url, 1800));
         const cap = escapeHtml(f.caption);
+        const tgl = f.tanggal ? escapeHtml(formatTanggalFoto(f.tanggal)) : "";
         return `
-                <div class="carousel-item galeri-slide${i === 0 ? " active" : ""}" data-full="${penuh}" data-caption="${cap}" data-judul="${judul}">
+                <div class="carousel-item galeri-slide${i === 0 ? " active" : ""}" data-full="${penuh}" data-caption="${cap}" data-tanggal="${tgl}" data-judul="${judul}">
                     <img src="${thumb}" alt="${cap || judul}" loading="${i === 0 ? "eager" : "lazy"}" draggable="false"
                         onerror="this.onerror=null;this.closest('.galeri-slide').classList.add('galeri-rusak');">
-                    ${cap ? `<div class="galeri-caption">${cap}</div>` : ""}
+                    ${cap || tgl ? `<div class="galeri-caption">${tgl ? `<span class="galeri-tgl"><i class="bi bi-calendar3"></i> ${tgl}</span>` : ""}${cap ? `<div>${cap}</div>` : ""}</div>` : ""}
                 </div>`;
     }).join("");
     return `
@@ -612,6 +621,7 @@ function aktifkanLightbox(rootSelector) {
         return {
             src: el.dataset.full || (im && im.currentSrc) || (im && im.src) || "",
             caption: el.dataset.caption || (el.querySelector("h4") ? el.querySelector("h4").textContent : ""),
+            tanggal: el.dataset.tanggal || "",
             judul: el.dataset.judul || "",
         };
     }
@@ -622,6 +632,7 @@ function aktifkanLightbox(rootSelector) {
         img.alt = d.caption || d.judul;
         cap.textContent = "";
         if (d.judul) { const j = document.createElement("small"); j.textContent = d.judul; cap.appendChild(j); }
+        if (d.tanggal) { const t = document.createElement("small"); t.textContent = d.tanggal; cap.appendChild(t); }
         if (d.caption) { const c = document.createElement("div"); c.textContent = d.caption; cap.appendChild(c); }
         if (daftar.length > 1) { const n = document.createElement("small"); n.className = "lightbox-no"; n.textContent = (idx + 1) + " / " + daftar.length; cap.appendChild(n); }
         const satu = daftar.length < 2;

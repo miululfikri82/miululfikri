@@ -33,7 +33,7 @@
 
         .galeri-preview {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
             gap: 10px;
         }
 
@@ -638,7 +638,7 @@
             <div class="admin-card mb-4">
                 <h5 class="fw-bold mb-1">Tambah Kegiatan / Foto Galeri</h5>
                 <p class="text-muted small mb-3">Satu kegiatan (mis. Paskibra) bisa berisi banyak foto, dan tiap foto
-                    punya caption sendiri. Di website, foto-fotonya bisa digeser ke samping. Foto otomatis dikecilkan
+                    punya caption dan tanggal sendiri. Di website, foto-fotonya bisa digeser ke samping. Foto otomatis dikecilkan
                     dan disimpan di Google Drive.</p>
                 <form id="formGaleri">
                     <div class="row g-3">
@@ -649,11 +649,7 @@
                             </select>
                             <div class="form-text">Pilih kegiatan yang sudah ada untuk menambah foto ke dalamnya.</div>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Tanggal kegiatan</label>
-                            <input type="date" name="tanggal" class="form-control" required>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label">Kategori</label>
                             <input type="text" name="kategori" class="form-control" list="galeriKategoriList"
                                 maxlength="60" placeholder="Pilih atau ketik sendiri">
@@ -666,7 +662,7 @@
                                 <option value="Keagamaan"></option>
                             </datalist>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label">Nama kegiatan</label>
                             <input type="text" name="judul" class="form-control" maxlength="150"
                                 placeholder="Contoh: Paskibra" required>
@@ -675,8 +671,9 @@
                         <div class="col-12">
                             <label class="form-label">Foto</label>
                             <input type="file" id="galeriFiles" class="form-control" accept="image/*" multiple>
-                            <div class="form-text">Format JPG, PNG, atau WebP. Maksimal 30 foto sekali unggah. Isi caption di bawah tiap
-                                foto (boleh dikosongkan). Foto pertama jadi sampul kegiatan.</div>
+                            <div class="form-text">Format JPG, PNG, atau WebP. Maksimal 30 foto sekali unggah. Di bawah tiap foto isi
+                                tanggal foto (wajib; terisi otomatis dari tanggal file, ubah bila perlu) dan caption (boleh
+                                dikosongkan). Foto pertama jadi sampul kegiatan.</div>
                             <div id="galeriPreview" class="galeri-preview mt-2"></div>
                         </div>
                     </div>
@@ -728,14 +725,12 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6"><label class="form-label">Nama kegiatan</label><input type="text"
                                     id="galeriEditJudul" class="form-control" maxlength="150"></div>
-                            <div class="col-md-3"><label class="form-label">Kategori</label><input type="text"
+                            <div class="col-md-6"><label class="form-label">Kategori</label><input type="text"
                                     id="galeriEditKategori" class="form-control" list="galeriKategoriList"
                                     maxlength="60"></div>
-                            <div class="col-md-3"><label class="form-label">Tanggal</label><input type="date"
-                                    id="galeriEditTanggal" class="form-control"></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="form-label fw-semibold mb-0">Foto &amp; caption <span class="badge bg-secondary"
+                            <label class="form-label fw-semibold mb-0">Foto, tanggal &amp; caption <span class="badge bg-secondary"
                                     id="galeriEditJumlah"></span></label>
                             <button type="button" class="btn btn-sm btn-outline-success" id="galeriEditTambah"><i
                                     class="bi bi-plus-circle"></i> Tambah foto</button>
@@ -1542,7 +1537,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/bawaan.js?v=3"></script>
-    <script src="js/admin.js?v=202612190"></script>
+    <script src="js/admin.js?v=202612191"></script>
 
 </body>
 
