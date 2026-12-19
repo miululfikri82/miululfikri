@@ -1145,7 +1145,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ============ IMPOR KONTEN BAWAAN (galeri, prestasi, guru) ============
 Data diambil dari js/bawaan.js (dibuat dari isi HTML website). */
-const BAWAAN_DATA = { galeri: () => BAWAAN_GALERI, prestasi: () => BAWAAN_PRESTASI, guru: () => BAWAAN_GURU };
+const BAWAAN_DATA = { galeri: () => BAWAAN_GALERI, prestasi: () => BAWAAN_PRESTASI, guru: () => BAWAAN_GURU, ekskul: () => BAWAAN_EKSKUL };
 
 // Backend baru mengembalikan { diimpor, data }; backend lama (belum deploy ulang) mengembalikan array.
 function normalisasiDaftar(res) {
@@ -1176,7 +1176,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 .then((res) => {
                     if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal mengimpor");
                     st.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${res.ditambah} data diimpor${res.dilewati ? `, ${res.dilewati} sudah ada` : ""}.</span>`;
-                    ({ galeri: muatGaleri, prestasi: muatPrestasi, guru: muatGuru })[jenis]();
+                    ({ galeri: muatGaleri, prestasi: muatPrestasi, guru: muatGuru, ekskul: muatEkskul })[jenis]();
                 })
                 .catch((err) => {
                     const hint = /tidak dikenali/i.test(err.message) ? " Deploy ulang Code.gs terbaru (Deploy > Kelola deployment > Edit > Versi baru)." : "";
@@ -1731,8 +1731,40 @@ document.addEventListener("DOMContentLoaded", () => {
 let prestasiData = [];
 let prestasiSudahDimuat = false;
 
+// Daftar ekstrakurikuler bawaan (sama dengan kartu program di halaman Ekstrakurikuler)
+const PRESTASI_EKSKUL_BAWAAN = ["Pramuka", "Paskibra", "Tahfidz Al-Qur'an", "Calistung", "Melukis / Mewarnai", "Futsal", "Taekwondo"];
+const PRESTASI_NON_BAWAAN = ["Akademik", "Keagamaan", "Seni & Budaya", "Olahraga", "Umum"];
+
+// Data lama belum punya kolom "jenis": tebak dari kategori (ada kategori = ekskul)
+function prestasiJenis(d) {
+    if (d.jenis === "ekskul" || d.jenis === "non") return d.jenis;
+    return String(d.kategori || "").trim() ? "ekskul" : "non";
+}
+
+// Sesuaikan label & saran isian "kategori" menurut kelompok yang dipilih
+function prestasiAturKategori() {
+    const jenis = document.getElementById("prestasiJenis").value;
+    const input = document.getElementById("prestasiKategori");
+    const ekskul = jenis === "ekskul";
+    document.getElementById("prestasiKategoriLabel").textContent = ekskul ? "Nama ekstrakurikuler" : "Bidang prestasi";
+    document.getElementById("prestasiKategoriHint").textContent = ekskul
+        ? "Prestasi dikelompokkan per ekstrakurikuler. Wajib diisi."
+        : "Contoh: Akademik, Keagamaan. Kosong = masuk \"Umum\".";
+    input.required = ekskul;
+    const daftarEkskul = ekskulData.length ? ekskulData.map((x) => x.nama) : PRESTASI_EKSKUL_BAWAAN;
+    const saran = (ekskul ? daftarEkskul : PRESTASI_NON_BAWAAN).slice();
+    prestasiData.filter((d) => prestasiJenis(d) === jenis).forEach((d) => {
+        const k = String(d.kategori || "").trim();
+        if (k && !saran.some((x) => x.toLowerCase() === k.toLowerCase())) saran.push(k);
+    });
+    document.getElementById("prestasiKatList").innerHTML = saran
+        .map((x) => `<option value="${galeriEsc(x)}"></option>`).join("");
+}
+
 function prestasiReset() {
     document.getElementById("formPrestasi").reset();
+    document.getElementById("prestasiJenis").value = "ekskul";
+    prestasiAturKategori();
     document.getElementById("prestasiId").value = "";
     document.getElementById("prestasiJudulForm").textContent = "Tambah Prestasi";
     document.getElementById("prestasiBatal").style.display = "none";
@@ -1750,13 +1782,21 @@ function prestasiRender() {
         body.innerHTML = '<tr><td colspan="6" class="text-muted">Belum ada prestasi. Tambahkan lewat formulir di atas.</td></tr>';
         return;
     }
-    body.innerHTML = prestasiData.map((d) => `
+    const filter = document.getElementById("prestasiFilterJenis").value;
+    const tampil = prestasiData.filter((d) => !filter || prestasiJenis(d) === filter);
+    if (!tampil.length) {
+        body.innerHTML = '<tr><td colspan="6" class="text-muted">Tidak ada prestasi pada kelompok ini.</td></tr>';
+        return;
+    }
+    body.innerHTML = tampil.map((d) => `
         <tr>
             <td>${d.foto_url ? `<img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">` : "-"}</td>
             <td>${galeriEsc(d.tahun)}</td>
             <td>${d.peringkat ? `<span class="badge bg-warning text-dark">${galeriEsc(d.peringkat)}</span>` : "-"}</td>
             <td>${galeriEsc(d.judul)}${d.tampil && d.tampil !== "semua" ? ` <span class="badge bg-secondary-subtle text-secondary-emphasis">${d.tampil === "ekskul" ? "Ekskul saja" : "Beranda saja"}</span>` : ""}</td>
-            <td>${galeriEsc(d.kategori) || "-"}</td>
+            <td>${prestasiJenis(d) === "ekskul"
+            ? '<span class="badge bg-success-subtle text-success-emphasis">Ekskul</span>'
+            : '<span class="badge bg-primary-subtle text-primary-emphasis">Non-ekskul</span>'} ${galeriEsc(d.kategori) || (prestasiJenis(d) === "non" ? "Umum" : "-")}</td>
             <td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-success" data-pr-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i></button>
                 <button class="btn btn-sm btn-outline-danger" data-pr-hapus="${galeriEsc(d.id)}"><i class="bi bi-trash"></i></button>
@@ -1773,7 +1813,9 @@ function muatPrestasi() {
             perbaruiKotakBawaan("prestasi", diimpor);
             prestasiData = data;
             prestasiSudahDimuat = true;
+            prestasiAturKategori();
             prestasiRender();
+            if (!ekskulSudahDimuat) muatEkskul(); // agar saran nama ekskul memakai daftar terbaru
         })
         .catch((err) => {
             body.innerHTML = `<tr><td colspan="6" class="text-danger">Gagal memuat: ${galeriEsc(err.message)}. Pastikan Code.gs sudah di-deploy ulang.</td></tr>`;
@@ -1790,6 +1832,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     document.getElementById("prestasiMuatUlang").addEventListener("click", muatPrestasi);
     document.getElementById("prestasiBatal").addEventListener("click", prestasiReset);
+    document.getElementById("prestasiJenis").addEventListener("change", prestasiAturKategori);
+    document.getElementById("prestasiFilterJenis").addEventListener("change", prestasiRender);
 
     form.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -1799,6 +1843,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const tampil = document.getElementById("prestasiTampil").value;
         if (!document.getElementById("prestasiPeringkat").value.trim() && tampil !== "ekskul") {
             st.innerHTML = '<span class="text-danger">Peringkat wajib diisi (boleh kosong hanya jika tampil di Ekstrakurikuler saja).</span>';
+            return;
+        }
+        const jenis = document.getElementById("prestasiJenis").value;
+        if (jenis === "ekskul" && !document.getElementById("prestasiKategori").value.trim()) {
+            st.innerHTML = '<span class="text-danger">Isi nama ekstrakurikuler untuk prestasi ini.</span>';
             return;
         }
         btn.disabled = true;
@@ -1822,6 +1871,7 @@ document.addEventListener("DOMContentLoaded", () => {
             judul: document.getElementById("prestasiJudul").value,
             peringkat: document.getElementById("prestasiPeringkat").value,
             tahun: document.getElementById("prestasiTahun").value,
+            jenis: jenis,
             kategori: document.getElementById("prestasiKategori").value,
             ikon: document.getElementById("prestasiIkon").value,
             tampil: tampil,
@@ -1847,6 +1897,8 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("prestasiJudul").value = d.judul || "";
             document.getElementById("prestasiPeringkat").value = d.peringkat || "";
             document.getElementById("prestasiTahun").value = d.tahun || "";
+            document.getElementById("prestasiJenis").value = prestasiJenis(d);
+            prestasiAturKategori();
             document.getElementById("prestasiKategori").value = d.kategori || "";
             document.getElementById("prestasiIkon").value = d.ikon || "trophy-fill";
             document.getElementById("prestasiTampil").value = d.tampil || "semua";
@@ -2038,6 +2090,203 @@ document.addEventListener("DOMContentLoaded", () => {
                     muatGuru();
                 })
                 .catch((err) => { alert(err.message); hp.disabled = false; });
+        }
+    });
+});
+
+/* ============ EKSTRAKURIKULER (DAFTAR PROGRAM) ============ */
+let ekskulData = [];
+let ekskulSudahDimuat = false;
+let ekskulTimerUrutan = null;
+
+const EKSKUL_IKON = [
+    ["flag-fill", "Bendera (Pramuka/Paskibra)"], ["book-half", "Buku (Tahfidz/Literasi)"], ["calculator-fill", "Kalkulator (Berhitung)"],
+    ["palette-fill", "Palet (Melukis)"], ["circle-fill", "Bola (Futsal/Sepak bola)"], ["lightning-fill", "Petir (Bela diri)"],
+    ["music-note-beamed", "Musik"], ["mic-fill", "Mikrofon (Vokal/Pidato)"], ["people-fill", "Tim / Kelompok"],
+    ["star-fill", "Bintang"], ["trophy-fill", "Piala"], ["heart-fill", "Hati (Kesehatan/PMR)"],
+    ["camera-fill", "Kamera (Fotografi)"], ["laptop", "Laptop (Komputer)"], ["globe", "Globe (Bahasa)"],
+    ["translate", "Bahasa Arab/Inggris"], ["tree-fill", "Pohon (Alam/Lingkungan)"], ["bicycle", "Sepeda"],
+    ["bullseye", "Sasaran (Panahan)"], ["puzzle-fill", "Puzzle (Catur/Logika)"],
+];
+const EKSKUL_WARNA = [
+    ["#198754", "Hijau"], ["#FFC107", "Kuning"], ["#0D6EFD", "Biru"], ["#0DCAF0", "Cyan"],
+    ["#DC3545", "Merah"], ["#6C757D", "Abu-abu"], ["#6F42C1", "Ungu"], ["#FD7E14", "Oranye"],
+];
+
+function ekskulPilihWarna(hex) {
+    const nilai = /^#[0-9a-fA-F]{6}$/.test(hex || "") ? hex.toUpperCase() : "#198754";
+    document.getElementById("ekskulWarna").value = nilai;
+    document.querySelectorAll("#ekskulWarnaPilihan button").forEach((b) => {
+        const aktif = b.dataset.warna === nilai;
+        b.style.outline = aktif ? "3px solid #212529" : "none";
+        b.style.outlineOffset = "2px";
+    });
+    ekskulPratinjau();
+}
+
+function ekskulPratinjau() {
+    const warna = document.getElementById("ekskulWarna").value || "#198754";
+    const ikon = document.getElementById("ekskulIkon").value || "star-fill";
+    document.getElementById("ekskulPratinjauBar").style.background = warna;
+    const kotak = document.getElementById("ekskulPratinjauIkon");
+    kotak.style.background = `color-mix(in srgb, ${warna} 14%, white)`;
+    kotak.style.color = warna;
+    kotak.innerHTML = `<i class="bi bi-${galeriEsc(ikon)}"></i>`;
+    document.getElementById("ekskulPratinjauNama").textContent = document.getElementById("ekskulNama").value.trim() || "Nama ekstrakurikuler";
+    document.getElementById("ekskulPratinjauWajib").style.display = document.getElementById("ekskulWajib").checked ? "" : "none";
+    document.getElementById("ekskulPratinjauDeskripsi").textContent = document.getElementById("ekskulDeskripsi").value.trim() || "Deskripsi singkat akan tampil di sini.";
+}
+
+function ekskulReset() {
+    document.getElementById("formEkskul").reset();
+    document.getElementById("ekskulId").value = "";
+    document.getElementById("ekskulJudulForm").textContent = "Tambah Ekstrakurikuler";
+    document.getElementById("ekskulBatal").style.display = "none";
+    document.getElementById("ekskulIkon").value = "star-fill";
+    ekskulPilihWarna("#198754");
+}
+
+function ekskulRender() {
+    const body = document.getElementById("ekskulBody");
+    const jumlah = document.getElementById("ekskulJumlah");
+    jumlah.style.display = ekskulData.length ? "" : "none";
+    jumlah.textContent = ekskulData.length;
+    if (!ekskulData.length) {
+        body.innerHTML = '<tr><td colspan="5" class="text-muted">Belum ada ekstrakurikuler. Tambahkan lewat formulir di atas.</td></tr>';
+        return;
+    }
+    body.innerHTML = ekskulData.map((d, i) => {
+        const warna = /^#[0-9a-fA-F]{6}$/.test(d.warna || "") ? d.warna : "#198754";
+        const ikon = /^[a-z0-9-]{2,40}$/.test(d.ikon || "") ? d.ikon : "star-fill";
+        return `
+        <tr>
+            <td class="text-nowrap">
+                <span class="text-muted me-1">${i + 1}</span>
+                <button class="btn btn-sm btn-outline-secondary py-0 px-1" data-ek-naik="${galeriEsc(d.id)}" ${i === 0 ? "disabled" : ""} aria-label="Naikkan"><i class="bi bi-arrow-up"></i></button>
+                <button class="btn btn-sm btn-outline-secondary py-0 px-1" data-ek-turun="${galeriEsc(d.id)}" ${i === ekskulData.length - 1 ? "disabled" : ""} aria-label="Turunkan"><i class="bi bi-arrow-down"></i></button>
+            </td>
+            <td><span style="display:inline-flex;width:38px;height:38px;border-radius:10px;align-items:center;justify-content:center;background:color-mix(in srgb, ${warna} 14%, white);color:${warna};"><i class="bi bi-${galeriEsc(ikon)}"></i></span></td>
+            <td class="fw-semibold">${galeriEsc(d.nama)}${d.wajib ? ' <span class="badge bg-success rounded-pill">WAJIB</span>' : ""}</td>
+            <td class="small text-muted">${galeriEsc(d.deskripsi || "")}</td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-success" data-ek-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" data-ek-hapus="${galeriEsc(d.id)}"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join("");
+}
+
+function muatEkskul() {
+    const body = document.getElementById("ekskulBody");
+    return fetch(`${GOOGLE_SCRIPT_URL}?action=list_ekskul&meta=1`)
+        .then((r) => r.json())
+        .then((res) => {
+            const { diimpor, data } = normalisasiDaftar(res);
+            perbaruiKotakBawaan("ekskul", diimpor);
+            ekskulData = data;
+            ekskulSudahDimuat = true;
+            ekskulRender();
+            if (typeof prestasiAturKategori === "function") prestasiAturKategori();
+        })
+        .catch((err) => {
+            ekskulSudahDimuat = true; // jangan diulang terus dari tab Prestasi
+            if (body) body.innerHTML = `<tr><td colspan="5" class="text-danger">Gagal memuat: ${galeriEsc(err.message)}. Pastikan Code.gs terbaru sudah di-deploy ulang.</td></tr>`;
+        });
+}
+
+// pindah urutan: perubahan tampil langsung, disimpan ke server setelah jeda singkat
+function ekskulPindah(id, arah) {
+    const i = ekskulData.findIndex((x) => String(x.id) === id);
+    const j = i + arah;
+    if (i < 0 || j < 0 || j >= ekskulData.length) return;
+    [ekskulData[i], ekskulData[j]] = [ekskulData[j], ekskulData[i]];
+    ekskulRender();
+    clearTimeout(ekskulTimerUrutan);
+    ekskulTimerUrutan = setTimeout(() => {
+        postAction({ action: "reorder_ekskul", kunci: ADMIN_PASSWORD, ids: ekskulData.map((x) => x.id) })
+            .then((res) => { if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan urutan"); })
+            .catch((err) => { alert(err.message); muatEkskul(); });
+    }, 700);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("formEkskul");
+    if (!form) return;
+
+    document.getElementById("ekskulIkon").innerHTML = EKSKUL_IKON.map(([v, n]) => `<option value="${v}">${galeriEsc(n)}</option>`).join("");
+    document.getElementById("ekskulWarnaPilihan").innerHTML = EKSKUL_WARNA.map(([v, n]) =>
+        `<button type="button" data-warna="${v}" title="${n}" aria-label="${n}" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);background:${v};"></button>`).join("");
+    document.getElementById("ekskulWarnaPilihan").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-warna]");
+        if (b) ekskulPilihWarna(b.dataset.warna);
+    });
+    ["ekskulNama", "ekskulDeskripsi", "ekskulWajib", "ekskulIkon"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", ekskulPratinjau);
+        document.getElementById(id).addEventListener("change", ekskulPratinjau);
+    });
+    ekskulReset();
+
+    document.querySelector('#adminTabs [data-tab="tabEkskul"]')?.addEventListener("click", () => {
+        if (!ekskulSudahDimuat) muatEkskul();
+    });
+    document.getElementById("ekskulMuatUlang").addEventListener("click", muatEkskul);
+    document.getElementById("ekskulBatal").addEventListener("click", ekskulReset);
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const st = document.getElementById("ekskulStatus");
+        const btn = document.getElementById("ekskulSimpan");
+        const id = document.getElementById("ekskulId").value;
+        btn.disabled = true;
+        st.innerHTML = '<span class="text-muted">Menyimpan...</span>';
+        postAction({
+            action: id ? "update_ekskul" : "add_ekskul",
+            kunci: ADMIN_PASSWORD,
+            id: id,
+            nama: document.getElementById("ekskulNama").value,
+            deskripsi: document.getElementById("ekskulDeskripsi").value,
+            ikon: document.getElementById("ekskulIkon").value,
+            warna: document.getElementById("ekskulWarna").value,
+            wajib: document.getElementById("ekskulWajib").checked,
+        })
+            .then((res) => {
+                if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan");
+                st.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill"></i> Tersimpan.</span>';
+                ekskulReset();
+                muatEkskul();
+            })
+            .catch((err) => { st.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`; })
+            .finally(() => { btn.disabled = false; });
+    });
+
+    document.getElementById("ekskulBody").addEventListener("click", (e) => {
+        const ed = e.target.closest("[data-ek-edit]");
+        const hp = e.target.closest("[data-ek-hapus]");
+        const naik = e.target.closest("[data-ek-naik]");
+        const turun = e.target.closest("[data-ek-turun]");
+        if (naik) return ekskulPindah(naik.dataset.ekNaik, -1);
+        if (turun) return ekskulPindah(turun.dataset.ekTurun, 1);
+        if (ed) {
+            const d = ekskulData.find((x) => String(x.id) === ed.dataset.ekEdit);
+            if (!d) return;
+            document.getElementById("ekskulId").value = d.id;
+            document.getElementById("ekskulNama").value = d.nama || "";
+            document.getElementById("ekskulDeskripsi").value = d.deskripsi || "";
+            document.getElementById("ekskulWajib").checked = !!d.wajib;
+            document.getElementById("ekskulIkon").value = EKSKUL_IKON.some(([v]) => v === d.ikon) ? d.ikon : "star-fill";
+            ekskulPilihWarna(d.warna);
+            document.getElementById("ekskulJudulForm").textContent = "Ubah Ekstrakurikuler";
+            document.getElementById("ekskulBatal").style.display = "";
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (hp) {
+            const d = ekskulData.find((x) => String(x.id) === hp.dataset.ekHapus);
+            if (!confirm(`Hapus ekstrakurikuler "${d ? d.nama : ""}"?\n\nPrestasi yang terkait tidak ikut terhapus.`)) return;
+            postAction({ action: "delete_ekskul", kunci: ADMIN_PASSWORD, id: hp.dataset.ekHapus })
+                .then((res) => {
+                    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menghapus");
+                    muatEkskul();
+                })
+                .catch((err) => alert(err.message));
         }
     });
 });

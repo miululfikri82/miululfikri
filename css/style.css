@@ -2633,3 +2633,315 @@ img.berita-fallback {
         padding: 22px 20px 26px;
     }
 }
+
+/* ---------- Prestasi per kelompok (halaman Ekstrakurikuler) ---------- */
+.pk-wrap {
+    margin-top: 4rem;
+}
+
+.pk-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 8px;
+}
+
+.pk-tabs,
+.pk-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pk-tabs button,
+.pk-chips button {
+    border: 1px solid var(--primary);
+    background: transparent;
+    color: var(--primary);
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background .2s, color .2s;
+}
+
+.pk-tabs button {
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pk-chips button {
+    border-color: rgba(128, 128, 128, .4);
+    color: var(--text);
+}
+
+.pk-tabs button span,
+.pk-chips button span {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 50px;
+    background: rgba(25, 135, 84, .15);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pk-tabs button:hover,
+.pk-tabs button.aktif,
+.pk-chips button:hover,
+.pk-chips button.aktif {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.pk-tabs button:hover span,
+.pk-tabs button.aktif span,
+.pk-chips button:hover span,
+.pk-chips button.aktif span {
+    background: rgba(255, 255, 255, .25);
+}
+
+.pk-blok {
+    margin-top: 34px;
+}
+
+.pk-blok-judul {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin: 0 0 6px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid rgba(25, 135, 84, .25);
+    color: var(--text);
+}
+
+.pk-blok-judul i {
+    color: var(--primary);
+}
+
+.pk-blok-judul span {
+    margin-left: auto;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 11px;
+    border-radius: 50px;
+}
+
+.pk-grup {
+    margin-top: 26px;
+    scroll-margin-top: 90px;
+}
+
+.pk-grup-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.pk-grup-ikon {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    background: color-mix(in srgb, var(--pk-aksen, #198754) 14%, white);
+    color: var(--pk-aksen, #198754);
+}
+
+.pk-grup-head h4 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.pk-grup-head small {
+    color: var(--text);
+    opacity: .65;
+}
+
+.pk-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.pk-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 16px;
+    overflow: hidden;
+    border-bottom: 4px solid var(--pk-aksen, #198754);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+    transition: transform .25s, box-shadow .25s;
+}
+
+.pk-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, .14);
+}
+
+.pk-klik {
+    cursor: zoom-in;
+}
+
+.pk-klik:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.pk-thumb {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--pk-aksen, #198754) 22%, white), color-mix(in srgb, var(--pk-aksen, #198754) 6%, white));
+}
+
+.pk-thumb-ikon {
+    font-size: 3.4rem;
+    color: var(--pk-aksen, #198754);
+    opacity: .45;
+}
+
+.pk-thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s;
+}
+
+.pk-card:hover .pk-thumb-img {
+    transform: scale(1.05);
+}
+
+.pk-peringkat {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffc107;
+    color: #3d2f00;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 50px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .25);
+}
+
+.pk-zoom {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .5);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.pk-card:hover .pk-zoom {
+    opacity: 1;
+}
+
+.pk-body {
+    padding: 14px 16px 18px;
+    flex: 1;
+}
+
+.pk-meta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 4px;
+}
+
+.pk-judul {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.pk-desk {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 0;
+    opacity: .8;
+    overflow-wrap: anywhere;
+}
+
+.ekskul-prestasi-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1rem;
+    font-size: .85rem;
+    font-weight: 600;
+    color: #198754;
+    text-decoration: none;
+}
+
+.ekskul-prestasi-link:hover {
+    text-decoration: underline;
+}
+
+.ekskul-prestasi-link i {
+    color: #e0a800;
+}
+
+.pk-modal .guru-modal-foto {
+    flex: 0 0 420px;
+    background: #111;
+}
+
+.pk-modal .guru-foto {
+    object-fit: contain;
+    padding: 0;
+    background: #111;
+}
+
+@media (max-width: 767.98px) {
+    .pk-wrap {
+        margin-top: 3rem;
+    }
+
+    .pk-tabs button {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    .pk-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pk-modal .guru-modal-foto {
+        flex: none;
+    }
+}

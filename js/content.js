@@ -906,3 +906,277 @@ function muatGuruPublik(containerId) {
         })
         .catch(() => { el.innerHTML = '<div class="text-center text-danger py-4">Gagal memuat data guru. Muat ulang halaman ini.</div>'; });
 }
+
+/*=========================================
+PRESTASI PER KELOMPOK (halaman Ekstrakurikuler)
+Dikelompokkan: Ekstrakurikuler (per ekskul) dan Non-Ekstrakurikuler (per bidang).
+=========================================*/
+// Dipakai hanya bila prestasi bawaan belum diimpor ke Google Sheet
+const PK_CADANGAN = [
+    { jenis: "ekskul", kategori: "Paskibra", tahun: "2025", peringkat: "Juara Harapan 2", ikon: "trophy-fill",
+      judul: "LKBB (Lomba Ketangkasan Baris Berbaris)", deskripsi: "Tingkat SD/sederajat se-Pulau Jawa (open)." },
+    { jenis: "ekskul", kategori: "Pramuka", tahun: "", peringkat: "Juara", ikon: "trophy-fill",
+      judul: "Berbagai lomba Pramuka", deskripsi: "Menjuarai berbagai lomba Pramuka tingkat se-Kecamatan Tajurhalang dan se-Jabodetabek." },
+    { jenis: "ekskul", kategori: "Futsal", tahun: "2025", peringkat: "Juara 2", ikon: "trophy-fill",
+      judul: "Turnamen Futsal (Posmadib)", deskripsi: "" },
+];
+
+// Data lama belum punya kolom "jenis": ada kategori = ekskul
+function jenisPrestasi(d) {
+    if (d.jenis === "ekskul" || d.jenis === "non") return d.jenis;
+    return String(d.kategori || "").trim() ? "ekskul" : "non";
+}
+
+// Baca daftar program dari kartu "Pilihan Program" di halaman (nama, ikon, warna)
+function pkProgramHalaman() {
+    return Array.from(document.querySelectorAll(".ekskul-card")).map((card) => {
+        const h4 = card.querySelector("h4");
+        const nama = h4 ? Array.from(h4.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").trim() : "";
+        const i = card.querySelector(".ekskul-icon i");
+        const kelasIkon = i ? Array.from(i.classList).find((k) => /^bi-/.test(k)) || "" : "";
+        return { card, nama, ikon: kelasIkon.replace(/^bi-/, ""), warna: card.style.getPropertyValue("--ekskul-accent").trim() || "#198754" };
+    }).filter((p) => p.nama);
+}
+
+function pkCocokProgram(nama, program) {
+    const a = String(nama || "").toLowerCase().trim();
+    if (!a) return null;
+    return program.find((p) => {
+        const b = p.nama.toLowerCase();
+        return a === b || (a.length >= 4 && b.includes(a)) || (b.length >= 4 && a.includes(b));
+    }) || null;
+}
+
+function pkKartu(d, idx, ikon) {
+    const foto = d.foto_url && String(d.foto_url).trim() ? ubahLinkGambar(String(d.foto_url), 700) : "";
+    const jumlahTeks = (d.deskripsi || "").trim();
+    return `
+        <article class="pk-card${foto ? " pk-klik" : ""}" data-idx="${idx}"${foto ? ` role="button" tabindex="0" aria-label="Lihat foto ${escapeHtml(d.judul)}"` : ""}>
+            <div class="pk-thumb">
+                <i class="bi bi-${escapeHtml(ikon)} pk-thumb-ikon"></i>
+                ${foto ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(d.judul)}" loading="lazy" class="pk-thumb-img" onerror="this.remove()">` : ""}
+                ${d.peringkat ? `<span class="pk-peringkat"><i class="bi bi-trophy-fill"></i> ${escapeHtml(d.peringkat)}</span>` : ""}
+                ${foto ? '<span class="pk-zoom"><i class="bi bi-arrows-fullscreen"></i></span>' : ""}
+            </div>
+            <div class="pk-body">
+                ${d.tahun ? `<div class="pk-meta"><i class="bi bi-calendar3"></i> ${escapeHtml(d.tahun)}</div>` : ""}
+                <h5 class="pk-judul">${escapeHtml(d.judul)}</h5>
+                ${jumlahTeks ? `<p class="pk-desk">${escapeHtml(jumlahTeks)}</p>` : ""}
+            </div>
+        </article>`;
+}
+
+function pkBukaFoto(d) {
+    let box = document.getElementById("pkModal");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "pkModal";
+        box.className = "guru-modal pk-modal";
+        box.hidden = true;
+        box.innerHTML = `<div class="guru-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pkModalJudul">
+            <button type="button" class="guru-modal-tutup" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            <div class="guru-modal-foto"></div>
+            <div class="guru-modal-isi"></div>
+        </div>`;
+        document.body.appendChild(box);
+        const tutup = () => { box.hidden = true; document.documentElement.style.overflow = ""; };
+        box.addEventListener("click", (e) => { if (e.target === box || e.target.closest(".guru-modal-tutup")) tutup(); });
+        document.addEventListener("keydown", (e) => { if (!box.hidden && e.key === "Escape") tutup(); });
+    }
+    box.querySelector(".guru-modal-foto").innerHTML =
+        `<img src="${escapeHtml(ubahLinkGambar(String(d.foto_url), 1200))}" alt="${escapeHtml(d.judul)}" class="guru-foto">`;
+    box.querySelector(".guru-modal-isi").innerHTML = `
+        ${d.kategori ? `<span class="guru-jabatan">${escapeHtml(d.kategori)}</span>` : ""}
+        <h3 class="guru-nama" id="pkModalJudul">${escapeHtml(d.judul)}</h3>
+        <div class="guru-chips">
+            ${d.peringkat ? `<span class="guru-chip"><i class="bi bi-trophy-fill"></i> ${escapeHtml(d.peringkat)}</span>` : ""}
+            ${d.tahun ? `<span class="guru-chip"><i class="bi bi-calendar3"></i> ${escapeHtml(d.tahun)}</span>` : ""}
+        </div>
+        ${d.deskripsi ? `<div class="guru-modal-bio"><p>${beritaParagrafHtml(d.deskripsi)}</p></div>` : ""}`;
+    box.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+    box.querySelector(".guru-modal-tutup").focus();
+}
+
+function muatPrestasiEkskul(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return;
+
+    ambilDaftarKonten("list_prestasi")
+        .then(({ diimpor, data }) => {
+            let items = data.filter((d) => String(d.judul || "").trim())
+                .filter((d) => { const t = d.tampil || "semua"; return t === "semua" || t === "ekskul"; });
+            if (!diimpor) items = PK_CADANGAN.concat(items);
+            if (!items.length) {
+                el.innerHTML = '<div class="text-center text-muted py-4">Belum ada prestasi yang ditampilkan.</div>';
+                return;
+            }
+
+            const program = pkProgramHalaman();
+            const kelompok = { ekskul: new Map(), non: new Map() };
+            items.forEach((d, idx) => {
+                const jenis = jenisPrestasi(d);
+                let nama = String(d.kategori || "").trim();
+                let prog = null;
+                if (jenis === "ekskul") {
+                    prog = pkCocokProgram(nama, program);
+                    if (prog) nama = prog.nama;
+                    if (!nama) nama = "Lainnya";
+                } else if (!nama) {
+                    nama = "Umum";
+                }
+                if (!kelompok[jenis].has(nama)) kelompok[jenis].set(nama, { nama, prog, items: [] });
+                kelompok[jenis].get(nama).items.push({ d, idx });
+            });
+
+            const urut = (jenis) => Array.from(kelompok[jenis].values()).sort((a, b) => {
+                if (jenis === "ekskul") {
+                    const ia = a.prog ? program.indexOf(a.prog) : 999, ib = b.prog ? program.indexOf(b.prog) : 999;
+                    if (ia !== ib) return ia - ib;
+                } else {
+                    if (a.nama === "Umum") return 1;
+                    if (b.nama === "Umum") return -1;
+                }
+                return a.nama.localeCompare(b.nama, "id");
+            });
+
+            const info = []; // untuk filter & tautan dari kartu program
+            let no = 0;
+            const bangunBlok = (jenis, judul, ikon, aksenDefault) => {
+                const grup = urut(jenis);
+                if (!grup.length) return "";
+                const total = grup.reduce((n, g) => n + g.items.length, 0);
+                const isi = grup.map((g) => {
+                    const id = `pk-grup-${++no}`;
+                    const aksen = g.prog ? g.prog.warna : aksenDefault;
+                    const ikonGrup = (g.prog && g.prog.ikon) || ikonPrestasi(g.items[0].d.ikon);
+                    info.push({ id, jenis, nama: g.nama, jumlah: g.items.length, prog: g.prog });
+                    return `
+                        <section class="pk-grup" id="${id}" data-jenis="${jenis}" style="--pk-aksen:${escapeHtml(aksen)}">
+                            <div class="pk-grup-head">
+                                <div class="pk-grup-ikon"><i class="bi bi-${escapeHtml(ikonGrup)}"></i></div>
+                                <div><h4>${escapeHtml(g.nama)}</h4><small>${g.items.length} prestasi</small></div>
+                            </div>
+                            <div class="pk-grid">${g.items.map((x) => pkKartu(x.d, x.idx, ikonPrestasi(x.d.ikon))).join("")}</div>
+                        </section>`;
+                }).join("");
+                return `
+                    <div class="pk-blok" data-jenis="${jenis}">
+                        <h3 class="pk-blok-judul"><i class="bi ${ikon}"></i> ${judul} <span>${total}</span></h3>
+                        ${isi}
+                    </div>`;
+            };
+
+            const blokEkskul = bangunBlok("ekskul", "Ekstrakurikuler", "bi-stars", "#198754");
+            const blokNon = bangunBlok("non", "Non-Ekstrakurikuler", "bi-mortarboard-fill", "#0d6efd");
+            const nEkskul = info.filter((x) => x.jenis === "ekskul").reduce((n, x) => n + x.jumlah, 0);
+            const nNon = info.filter((x) => x.jenis === "non").reduce((n, x) => n + x.jumlah, 0);
+
+            el.innerHTML = `
+                <div class="pk-toolbar">
+                    ${nEkskul && nNon ? `
+                    <div class="pk-tabs" id="pkTabs" role="group" aria-label="Kelompok prestasi">
+                        <button type="button" class="aktif" data-j="">Semua <span>${nEkskul + nNon}</span></button>
+                        <button type="button" data-j="ekskul">Ekstrakurikuler <span>${nEkskul}</span></button>
+                        <button type="button" data-j="non">Non-Ekstrakurikuler <span>${nNon}</span></button>
+                    </div>` : ""}
+                    <div class="pk-chips" id="pkChips" role="group" aria-label="Filter"></div>
+                </div>
+                ${blokEkskul}${blokNon}`;
+
+            let j = "", g = "";
+            const chips = document.getElementById("pkChips");
+            const gambarChips = () => {
+                const daftar = info.filter((x) => !j || x.jenis === j);
+                chips.style.display = daftar.length > 1 ? "" : "none";
+                chips.innerHTML = `<button type="button" class="${g ? "" : "aktif"}" data-g="">Semua</button>` +
+                    daftar.map((x) => `<button type="button" class="${g === x.id ? "aktif" : ""}" data-g="${x.id}">${escapeHtml(x.nama)} <span>${x.jumlah}</span></button>`).join("");
+            };
+            const terapkan = () => {
+                el.querySelectorAll(".pk-blok").forEach((b) => {
+                    let tampil = 0;
+                    b.querySelectorAll(".pk-grup").forEach((s) => {
+                        const ok = (!j || s.dataset.jenis === j) && (!g || s.id === g);
+                        s.style.display = ok ? "" : "none";
+                        if (ok) tampil++;
+                    });
+                    b.style.display = tampil ? "" : "none";
+                });
+                gambarChips();
+            };
+            const pilih = (jBaru, gBaru) => {
+                j = jBaru; g = gBaru;
+                const tabs = document.getElementById("pkTabs");
+                if (tabs) tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("aktif", b.dataset.j === j));
+                terapkan();
+            };
+            const tabs = document.getElementById("pkTabs");
+            if (tabs) tabs.addEventListener("click", (e) => {
+                const b = e.target.closest("button[data-j]");
+                if (b) pilih(b.dataset.j, "");
+            });
+            chips.addEventListener("click", (e) => {
+                const b = e.target.closest("button[data-g]");
+                if (b) pilih(j, b.dataset.g);
+            });
+            terapkan();
+
+            // Kartu "Pilihan Program": tambahkan tautan ke prestasi ekskul tersebut
+            info.filter((x) => x.prog && !x.prog.card.querySelector(".ekskul-prestasi-link")).forEach((x) => {
+                const a = document.createElement("a");
+                a.href = "#" + x.id;
+                a.className = "ekskul-prestasi-link";
+                a.innerHTML = `<i class="bi bi-trophy-fill"></i> ${x.jumlah} prestasi`;
+                a.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    pilih("", "");
+                    document.getElementById(x.id).scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+                x.prog.card.appendChild(a);
+            });
+
+            // Klik kartu berfoto -> lihat foto besar + detail
+            const buka = (kartu) => { if (kartu) pkBukaFoto(items[Number(kartu.dataset.idx)]); };
+            el.addEventListener("click", (e) => buka(e.target.closest(".pk-klik")));
+            el.addEventListener("keydown", (e) => {
+                if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("pk-klik")) { e.preventDefault(); buka(e.target); }
+            });
+        })
+        .catch(() => { el.innerHTML = '<div class="text-center text-danger py-4">Gagal memuat prestasi. Muat ulang halaman ini.</div>'; });
+}
+
+/*=========================================
+EKSTRAKURIKULER: kartu "Pilihan Program" dari Google Sheet
+=========================================*/
+function renderEkskulKartu(d) {
+    const ikon = /^[a-z0-9-]{2,40}$/.test(d.ikon || "") ? d.ikon : "star-fill";
+    const warna = /^#[0-9a-fA-F]{6}$/.test(d.warna || "") ? d.warna : "#198754";
+    const wajib = String(d.wajib || "").toLowerCase() === "ya";
+    return `
+        <div class="col-lg-4 col-md-6">
+            <div class="ekskul-card" style="--ekskul-accent:${warna}">
+                <div class="ekskul-icon"><i class="bi bi-${ikon}"${ikon === "circle-fill" ? ' style="font-size:1.3rem"' : ""}></i></div>
+                <h4>${escapeHtml(d.nama)}${wajib ? ' <span class="badge-wajib">WAJIB</span>' : ""}</h4>
+                <p>${escapeHtml(d.deskripsi || "")}</p>
+            </div>
+        </div>`;
+}
+
+// Sebelum diimpor : kartu bawaan HTML tetap tampil, program baru dari admin ditambahkan di belakangnya.
+// Sesudah diimpor : seluruh isi diganti data dari Sheet. Mengembalikan Promise (selesai walau gagal).
+function muatEkskulPublik(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || CONTENT_SCRIPT_URL.includes("PASTE_URL")) return Promise.resolve();
+    return ambilDaftarKonten("list_ekskul")
+        .then(({ diimpor, data }) => {
+            const items = data.filter((d) => String(d.nama || "").trim());
+            if (diimpor) {
+                el.innerHTML = items.length ? items.map(renderEkskulKartu).join("") : pesanKontenKosong("Belum ada program ekstrakurikuler.");
+                return;
+            }
+            const ada = Array.from(el.querySelectorAll(".ekskul-card h4")).map((h) => (h.childNodes[0] ? h.childNodes[0].textContent : "").trim().toLowerCase());
+            items.filter((d) => ada.indexOf(String(d.nama).trim().toLowerCase()) === -1)
+                .forEach((d) => el.insertAdjacentHTML("beforeend", renderEkskulKartu(d)));
+        })
+        .catch(() => { /* gagal memuat: kartu bawaan HTML tetap tampil */ });
+}

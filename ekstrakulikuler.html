@@ -13,7 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=7">
     <style>
         /* ==== Perbaikan tampilan khusus halaman Ekstrakurikuler ==== */
         /* Tidak mengubah tema global style.css, hanya menambah & merapikan komponen di halaman ini */
@@ -124,89 +124,10 @@
             letter-spacing: .03em;
         }
 
-        /* Prestasi */
-        .prestasi-wrap {
-            background: #14532d;
-            background: linear-gradient(160deg, #14532d 0%, #198754 100%);
-            border-radius: 24px;
-            padding: 2.75rem 2rem;
-            color: #fff;
-            margin-top: 4rem;
-        }
-
-        .prestasi-wrap .section-label {
-            color: #ffe08a;
-        }
-
-        .prestasi-wrap .section-label::before {
-            background: #ffe08a;
-        }
-
-        .prestasi-wrap h3 {
-            color: #fff;
-            font-weight: 700;
-        }
-
-        .prestasi-wrap p.lead {
-            color: rgba(255, 255, 255, .75);
-            font-size: .95rem;
-        }
-
-        .prestasi-item {
-            background: rgba(255, 255, 255, .07);
-            border: 1px solid rgba(255, 255, 255, .12);
-            border-radius: 16px;
-            padding: 1.5rem;
-            height: 100%;
-            backdrop-filter: blur(2px);
-            transition: background .25s ease;
-        }
-
-        .prestasi-item:hover {
-            background: rgba(255, 255, 255, .13);
-        }
-
-        .prestasi-item .prestasi-top {
-            display: flex;
-            align-items: center;
-            gap: .75rem;
-            margin-bottom: .85rem;
-        }
-
-        .prestasi-item .trophy {
-            width: 42px;
-            height: 42px;
-            flex-shrink: 0;
-            border-radius: 50%;
-            background: #ffc107;
-            color: #14532d;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-        }
-
-        .prestasi-item h5 {
-            margin: 0;
-            font-weight: 700;
-            color: #fff;
-        }
-
-        .prestasi-item p {
-            font-size: .88rem;
-            color: rgba(255, 255, 255, .85);
-            margin: 0;
-        }
-
         @media (max-width: 767px) {
             .ekskul-hero {
                 padding: 2rem 1.25rem;
                 border-radius: 18px;
-            }
-
-            .prestasi-wrap {
-                border-radius: 18px;
-                padding: 2rem 1.25rem;
             }
         }
     </style>
@@ -322,7 +243,7 @@
 
             <span class="section-label">Pilihan Program</span>
 
-            <div class="row g-4 mb-3">
+            <div class="row g-4 mb-3" id="ekskulProgramRow">
                 <div class="col-lg-4 col-md-6">
                     <div class="ekskul-card" style="--ekskul-accent:#198754">
                         <div class="ekskul-icon"><i class="bi bi-flag-fill"></i></div>
@@ -377,42 +298,14 @@
                 </div>
             </div>
 
-            <div class="prestasi-wrap">
+            <div class="pk-wrap" id="prestasiSection">
                 <span class="section-label">Kebanggaan Kami</span>
-                <h3>Prestasi &amp; Pencapaian</h3>
-                <p class="lead mb-4">Buah dari latihan rutin setiap hari Sabtu, membawa nama sekolah harum di
-                    berbagai ajang.</p>
+                <h3 class="fw-bold">Prestasi &amp; Pencapaian</h3>
+                <p class="text-muted mb-4">Prestasi dikelompokkan per ekstrakurikuler dan non-ekstrakurikuler, buah dari
+                    latihan dan pembinaan yang membawa nama madrasah harum di berbagai ajang.</p>
 
-                <div class="row g-3" id="prestasiEkskulRow">
-                    <div class="col-md-4">
-                        <div class="prestasi-item">
-                            <div class="prestasi-top">
-                                <div class="trophy"><i class="bi bi-trophy-fill"></i></div>
-                                <h5>Paskibra</h5>
-                            </div>
-                            <p>Juara Harapan 2 LKBB (Lomba Ketangkasan Baris Berbaris) tingkat SD/sederajat
-                                se-Pulau Jawa (open).</p>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="prestasi-item">
-                            <div class="prestasi-top">
-                                <div class="trophy"><i class="bi bi-trophy-fill"></i></div>
-                                <h5>Pramuka</h5>
-                            </div>
-                            <p>Menjuarai berbagai lomba Pramuka tingkat se-Kecamatan Tajurhalang dan
-                                se-Jabodetabek.</p>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="prestasi-item">
-                            <div class="prestasi-top">
-                                <div class="trophy"><i class="bi bi-trophy-fill"></i></div>
-                                <h5>Futsal</h5>
-                            </div>
-                            <p>Juara 2 Turnamen Futsal (Posmadib) tahun 2025.</p>
-                        </div>
-                    </div>
+                <div id="prestasiEkskulRow">
+                    <div class="text-center text-muted py-4">Memuat prestasi...</div>
                 </div>
             </div>
 
@@ -511,9 +404,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/settings.js?v=2"></script>
     <script src="js/main.js"></script>
-    <script src="js/content.js?v=5"></script>
+    <script src="js/content.js?v=9"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => muatPrestasiPublik("prestasiEkskulRow", { maks: 9, gaya: "ringkas", untuk: "ekskul" }));
+        document.addEventListener("DOMContentLoaded", () => muatEkskulPublik("ekskulProgramRow").then(() => muatPrestasiEkskul("prestasiEkskulRow")));
     </script>
 
 </body>

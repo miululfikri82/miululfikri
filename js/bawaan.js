@@ -378,3 +378,13 @@ const BAWAAN_GURU = [
   "foto_latar": "#E8342A"
  }
 ];
+
+const BAWAAN_EKSKUL = [
+ { "nama": "Pramuka", "deskripsi": "Melatih kemandirian, kerja sama, dan jiwa kepemimpinan siswa. Wajib diikuti seluruh peserta didik.", "ikon": "flag-fill", "warna": "#198754", "wajib": "Ya" },
+ { "nama": "Paskibra", "deskripsi": "Membentuk pribadi disiplin, tangguh, berjiwa nasionalis, dan bertanggung jawab melalui latihan baris-berbaris.", "ikon": "flag-fill", "warna": "#198754", "wajib": "" },
+ { "nama": "Tahfidz Al-Qur'an", "deskripsi": "Pembinaan hafalan Al-Qur'an, dengan capaian Wisuda Tahfidz 1 Juz.", "ikon": "book-half", "warna": "#FFC107", "wajib": "" },
+ { "nama": "Calistung", "deskripsi": "Penguatan kemampuan membaca, menulis, dan berhitung sejak dini.", "ikon": "calculator-fill", "warna": "#0D6EFD", "wajib": "" },
+ { "nama": "Melukis / Mewarnai", "deskripsi": "Menyalurkan kreativitas dan bakat seni rupa peserta didik.", "ikon": "palette-fill", "warna": "#0DCAF0", "wajib": "" },
+ { "nama": "Futsal", "deskripsi": "Melatih kekompakan tim dan sportivitas melalui latihan rutin dan pertandingan persahabatan.", "ikon": "circle-fill", "warna": "#DC3545", "wajib": "" },
+ { "nama": "Taekwondo", "deskripsi": "Melatih disiplin, ketangkasan, dan bela diri peserta didik.", "ikon": "lightning-fill", "warna": "#6C757D", "wajib": "" }
+];

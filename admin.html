@@ -236,6 +236,7 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabPengumuman">Kelola Pengumuman</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPengaturan">Pengaturan Pendaftaran</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGaleri">Kelola Galeri</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabEkskul">Kelola Ekstrakurikuler</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabPrestasi">Kelola Prestasi</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGuru">Kelola Guru</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
@@ -775,6 +776,103 @@
             </div>
         </div>
 
+        <!-- ===== TAB: KELOLA EKSTRAKURIKULER ===== -->
+        <div id="tabEkskul" class="admin-tab" style="display:none;">
+            <div class="admin-card mb-4 bawaan-box" id="ekskulBawaanBox" data-jenis="ekskul"
+                style="display:none;border-left:4px solid #ffc107;">
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Daftar ekstrakurikuler bawaan website belum bisa diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> program ekstrakurikuler yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan bisa diubah, dihapus, atau diurutkan ulang. Setelah diimpor, halaman Ekstrakurikuler hanya menampilkan isi daftar ini. Aman diklik berulang: data yang sudah ada tidak digandakan.</p>
+                <button type="button" class="btn btn-warning btn-sm bawaan-btn"><i class="bi bi-download"></i> Impor
+                    <span class="bawaan-jumlah"></span> Bawaan</button>
+                <span class="bawaan-status small ms-2"></span>
+            </div>
+            <div class="admin-card mb-4">
+                <h5 class="fw-bold mb-1" id="ekskulJudulForm">Tambah Ekstrakurikuler</h5>
+                <p class="text-muted small mb-3">Program baru ditambahkan di urutan paling akhir; atur urutannya dengan
+                    tombol panah di daftar bawah. Nama program juga dipakai untuk mengelompokkan prestasi di menu
+                    <b>Kelola Prestasi</b>.</p>
+                <form id="formEkskul">
+                    <input type="hidden" id="ekskulId">
+                    <input type="hidden" id="ekskulWarna" value="#198754">
+                    <div class="row g-3">
+                        <div class="col-lg-7">
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label">Nama ekstrakurikuler</label>
+                                    <input type="text" id="ekskulNama" class="form-control" maxlength="80"
+                                        placeholder="Contoh: Renang" required>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="ekskulWajib">
+                                        <label class="form-check-label" for="ekskulWajib">Wajib diikuti</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Deskripsi singkat</label>
+                                    <textarea id="ekskulDeskripsi" class="form-control" rows="3" maxlength="400"
+                                        placeholder="Contoh: Melatih ketangkasan dan kebugaran peserta didik."></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Ikon</label>
+                                    <select id="ekskulIkon" class="form-select"></select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Warna</label>
+                                    <div id="ekskulWarnaPilihan" class="d-flex flex-wrap gap-2 pt-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <label class="form-label">Pratinjau kartu</label>
+                            <div id="ekskulPratinjau" style="position:relative;background:#fff;color:#212529;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:1.5rem;overflow:hidden;">
+                                <div id="ekskulPratinjauBar" style="position:absolute;inset:0 0 auto 0;height:5px;"></div>
+                                <div id="ekskulPratinjauIkon" style="width:54px;height:54px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem;"></div>
+                                <h5 class="fw-bold mb-2" style="font-size:1.05rem;"><span id="ekskulPratinjauNama">Nama ekstrakurikuler</span>
+                                    <span id="ekskulPratinjauWajib" class="badge bg-success rounded-pill ms-1" style="display:none;font-size:.65rem;">WAJIB</span></h5>
+                                <p class="mb-0 small text-secondary" id="ekskulPratinjauDeskripsi">Deskripsi singkat akan tampil di sini.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <button type="submit" class="btn btn-success" id="ekskulSimpan"><i
+                                class="bi bi-check-circle"></i> Simpan</button>
+                        <button type="button" class="btn btn-outline-secondary" id="ekskulBatal"
+                            style="display:none;">Batal ubah</button>
+                        <span id="ekskulStatus" class="small"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Daftar Ekstrakurikuler <span class="badge bg-success" id="ekskulJumlah"
+                            style="display:none;"></span></h5>
+                    <button class="btn btn-sm btn-outline-success" type="button" id="ekskulMuatUlang"><i
+                            class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                </div>
+                <p class="small text-muted">Jika Anda mengganti nama ekstrakurikuler, sesuaikan juga isian
+                    "Nama ekstrakurikuler" pada prestasinya agar tetap berada di kelompok yang sama.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:80px;">Urutan</th>
+                                <th>Ikon</th>
+                                <th>Nama</th>
+                                <th>Deskripsi</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="ekskulBody">
+                            <tr>
+                                <td colspan="5" class="text-muted">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- ===== TAB: KELOLA PRESTASI ===== -->
         <div id="tabPrestasi" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4 bawaan-box" id="prestasiBawaanBox" data-jenis="prestasi"
@@ -790,9 +888,11 @@
             </div>
             <div class="admin-card mb-4">
                 <h5 class="fw-bold mb-1" id="prestasiJudulForm">Tambah Prestasi</h5>
-                <p class="text-muted small mb-3">Prestasi tampil di Beranda (6 teratas) dan/atau halaman Ekstrakurikuler (9
-                    teratas) sesuai pilihan "Tampil di". Diurutkan dari tahun terbaru. Peringkat boleh dikosongkan untuk
-                    prestasi yang hanya tampil di Ekstrakurikuler.</p>
+                <p class="text-muted small mb-3">Di halaman Ekstrakurikuler, prestasi dikelompokkan per
+                    <b>ekstrakurikuler</b> (Pramuka, Paskibra, Futsal, dst.) dan <b>non-ekstrakurikuler</b> (Akademik,
+                    Keagamaan, dst.), masing-masing lengkap dengan fotonya. Pilih <i>Tampil di</i> =
+                    "Beranda &amp; Ekstrakurikuler" atau "Ekstrakurikuler saja" agar prestasi muncul di sana (Beranda
+                    menampilkan 6 teratas). Diurutkan dari tahun terbaru.</p>
                 <form id="formPrestasi">
                     <input type="hidden" id="prestasiId">
                     <div class="row g-3">
@@ -812,20 +912,20 @@
                                 placeholder="2026">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Kategori / ekstrakurikuler</label>
-                            <input type="text" id="prestasiKategori" class="form-control" list="prestasiKatList"
-                                maxlength="60" placeholder="Pilih atau ketik sendiri">
-                            <datalist id="prestasiKatList">
-                                <option value="Paskibra"></option>
-                                <option value="Pramuka"></option>
-                                <option value="Futsal"></option>
-                                <option value="Taekwondo"></option>
-                                <option value="Tahfidz"></option>
-                                <option value="Vokal"></option>
-                                <option value="Akademik"></option>
-                            </datalist>
+                            <label class="form-label">Kelompok prestasi</label>
+                            <select id="prestasiJenis" class="form-select">
+                                <option value="ekskul">Ekstrakurikuler</option>
+                                <option value="non">Non-Ekstrakurikuler</option>
+                            </select>
                         </div>
                         <div class="col-md-4">
+                            <label class="form-label" id="prestasiKategoriLabel">Nama ekstrakurikuler</label>
+                            <input type="text" id="prestasiKategori" class="form-control" list="prestasiKatList"
+                                maxlength="60" placeholder="Pilih atau ketik sendiri" autocomplete="off">
+                            <datalist id="prestasiKatList"></datalist>
+                            <div class="form-text" id="prestasiKategoriHint"></div>
+                        </div>
+                        <div class="col-md-2">
                             <label class="form-label">Ikon</label>
                             <select id="prestasiIkon" class="form-select">
                                 <option value="trophy-fill">Piala</option>
@@ -838,7 +938,7 @@
                                 <option value="people-fill">Tim</option>
                             </select>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-2">
                             <label class="form-label">Tampil di</label>
                             <select id="prestasiTampil" class="form-select">
                                 <option value="semua">Beranda &amp; Ekstrakurikuler</option>
@@ -872,8 +972,15 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold mb-0">Daftar Prestasi <span class="badge bg-success" id="prestasiJumlah"
                             style="display:none;"></span></h5>
-                    <button class="btn btn-sm btn-outline-success" type="button" id="prestasiMuatUlang"><i
-                            class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                    <div class="d-flex gap-2">
+                        <select id="prestasiFilterJenis" class="form-select form-select-sm" style="width:auto;">
+                            <option value="">Semua kelompok</option>
+                            <option value="ekskul">Ekstrakurikuler</option>
+                            <option value="non">Non-Ekstrakurikuler</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-success" type="button" id="prestasiMuatUlang"><i
+                                class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                    </div>
                 </div>
                 <p class="small text-muted">Prestasi bawaan website bisa diubah/dihapus di sini setelah diimpor (lihat kotak
                     kuning di atas, bila muncul).</p>
@@ -885,7 +992,7 @@
                                 <th>Tahun</th>
                                 <th>Peringkat</th>
                                 <th>Lomba</th>
-                                <th>Kategori</th>
+                                <th>Kelompok</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -1434,8 +1541,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/bawaan.js?v=2"></script>
-    <script src="js/admin.js?v=202612184"></script>
+    <script src="js/bawaan.js?v=3"></script>
+    <script src="js/admin.js?v=202612190"></script>
 
 </body>
 

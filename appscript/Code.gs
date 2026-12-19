@@ -1,6 +1,6 @@
 /*=========================================
 BACKEND WEBSITE MI ULUL FIKRI
-Menangani: Pendaftaran PPDB, Berita, Pengumuman, Galeri, Prestasi, Guru
+Menangani: Pendaftaran PPDB, Berita, Pengumuman, Galeri, Ekstrakurikuler, Prestasi, Guru
 Semua data disimpan di 3 sheet: "Pendaftaran", "Berita", "Pengumuman"
 =========================================*/
 
@@ -566,11 +566,13 @@ function buangFileDrive(url, folderName) {
 }
 
 /* ============ PRESTASI ============
-Sheet "Prestasi": id, tahun, peringkat, judul, deskripsi, kategori, ikon
+Sheet "Prestasi": id, tahun, peringkat, judul, deskripsi, kategori, ikon, foto_url, tampil, jenis
+jenis    : "ekskul" (prestasi milik satu ekstrakurikuler) | "non" (non-ekstrakurikuler); kosong = ditebak dari kategori
+kategori : nama ekstrakurikuler (jenis ekskul) atau bidang prestasi, mis. Akademik (jenis non)
 */
-var PRESTASI_HEADERS = ["id", "tahun", "peringkat", "judul", "deskripsi", "kategori", "ikon", "foto_url", "tampil"];
+var PRESTASI_HEADERS = ["id", "tahun", "peringkat", "judul", "deskripsi", "kategori", "ikon", "foto_url", "tampil", "jenis"];
 var PRESTASI_FOLDER = "Foto Prestasi Website";
-var PRESTASI_BATAS = { tahun: 10, peringkat: 40, judul: 150, deskripsi: 400, kategori: 60, ikon: 40, tampil: 10 };
+var PRESTASI_BATAS = { tahun: 10, peringkat: 40, judul: 150, deskripsi: 400, kategori: 60, ikon: 40, tampil: 10, jenis: 10 };
 
 // Bersihkan & batasi panjang isian prestasi. tampil: semua | beranda | ekskul (kosong = semua)
 function nilaiPrestasi(body) {
@@ -579,6 +581,7 @@ function nilaiPrestasi(body) {
     nilai[k] = String(body[k] || "").trim().substring(0, PRESTASI_BATAS[k]);
   });
   if (["semua", "beranda", "ekskul"].indexOf(nilai.tampil) === -1) nilai.tampil = "semua";
+  if (["ekskul", "non"].indexOf(nilai.jenis) === -1) nilai.jenis = "";
   return nilai;
 }
 
@@ -587,6 +590,9 @@ function simpanPrestasi(body, ubah) {
   var nilai = nilaiPrestasi(body);
   if (!nilai.judul || (!nilai.peringkat && nilai.tampil !== "ekskul")) {
     return jsonOutput({ result: "error", message: "Judul lomba dan peringkat wajib diisi." });
+  }
+  if (nilai.jenis === "ekskul" && !nilai.kategori) {
+    return jsonOutput({ result: "error", message: "Pilih atau isi nama ekstrakurikuler untuk prestasi ini." });
   }
   var sh = sheet("Prestasi");
   var headers = ensureColumns(sh, PRESTASI_HEADERS);
@@ -617,6 +623,73 @@ function listPrestasi(meta) {
   var data = sheetToObjects(sh).reverse(); // terbaru diinput di atas
   data.sort(function (a, b) { return (Number(b.tahun) || 0) - (Number(a.tahun) || 0); }); // tahun terbaru dulu
   return meta ? listMeta("prestasi", data) : jsonOutput(data);
+}
+
+/* ============ EKSTRAKURIKULER (daftar program) ============
+Sheet "Ekstrakurikuler": id, urutan, nama, deskripsi, ikon, warna, wajib
+Tampil sebagai kartu "Pilihan Program" di halaman Ekstrakurikuler.
+Nama program juga dipakai untuk mengelompokkan prestasi (kolom kategori pada sheet Prestasi). */
+var EKSKUL_HEADERS = ["id", "urutan", "nama", "deskripsi", "ikon", "warna", "wajib"];
+
+function nilaiEkskul(body) {
+  var ikon = String(body.ikon || "").trim().replace(/^bi-/, "");
+  var warna = String(body.warna || "").trim();
+  var wajib = body.wajib === true || /^(ya|true|1)$/i.test(String(body.wajib || ""));
+  return {
+    nama: String(body.nama || "").trim().substring(0, 80),
+    deskripsi: String(body.deskripsi || "").trim().substring(0, 400),
+    ikon: /^[a-z0-9-]{2,40}$/.test(ikon) ? ikon : "star-fill",
+    warna: /^#[0-9a-fA-F]{6}$/.test(warna) ? warna.toUpperCase() : "#198754",
+    wajib: wajib ? "Ya" : ""
+  };
+}
+
+function simpanEkskul(body, ubah) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var nilai = nilaiEkskul(body);
+  if (!nilai.nama) return jsonOutput({ result: "error", message: "Nama ekstrakurikuler wajib diisi." });
+  var sh = sheet("Ekstrakurikuler");
+  var headers = ensureColumns(sh, EKSKUL_HEADERS);
+  var kembar = sheetToObjects(sh).some(function (o) {
+    return String(o.id) !== String(body.id || "") && String(o.nama).toLowerCase() === nilai.nama.toLowerCase();
+  });
+  if (kembar) return jsonOutput({ result: "error", message: "Ekstrakurikuler dengan nama itu sudah ada." });
+  if (ubah) {
+    var row = findRowById(sh, body.id);
+    if (row === -1) return jsonOutput({ result: "error", message: "Ekstrakurikuler tidak ditemukan" });
+    Object.keys(nilai).forEach(function (k) {
+      sh.getRange(row, headers.indexOf(k) + 1).setValue(nilai[k]);
+    });
+    return jsonOutput({ result: "success" });
+  }
+  var id = Utilities.getUuid();
+  nilai.id = id;
+  nilai.urutan = maxUrutanGuru(sh) + 1;
+  sh.appendRow(headers.map(function (h) { return nilai[h] === undefined ? "" : nilai[h]; }));
+  return jsonOutput({ result: "success", id: id });
+}
+
+function listEkskul(meta) {
+  var sh = sheet("Ekstrakurikuler");
+  ensureColumns(sh, EKSKUL_HEADERS);
+  var data = sheetToObjects(sh).map(function (o, i) { o._i = i; return o; });
+  data.sort(function (a, b) { return ((Number(a.urutan) || 9999) - (Number(b.urutan) || 9999)) || (a._i - b._i); });
+  data.forEach(function (o) { delete o._i; });
+  return meta ? listMeta("ekskul", data) : jsonOutput(data);
+}
+
+// body.ids = daftar id ekstrakurikuler sesuai urutan baru
+function reorderEkskul(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  if (!Array.isArray(body.ids)) return jsonOutput({ result: "error", message: "Daftar urutan tidak valid." });
+  var sh = sheet("Ekstrakurikuler");
+  var headers = ensureColumns(sh, EKSKUL_HEADERS);
+  var kolom = headers.indexOf("urutan") + 1;
+  body.ids.forEach(function (id, i) {
+    var row = findRowById(sh, id);
+    if (row !== -1) sh.getRange(row, kolom).setValue(i + 1);
+  });
+  return jsonOutput({ result: "success" });
 }
 
 /* ============ GURU & TENAGA KEPENDIDIKAN ============
@@ -783,6 +856,11 @@ function importBawaan(body) {
       bersih: function (it) { var n = nilaiPrestasi(it); return n.judul ? n : null; },
       kunci: function (o) { return [o.judul, o.peringkat, o.tahun, o.tampil || "semua"].join("|"); }
     },
+    ekskul: {
+      nama: "Ekstrakurikuler", headers: EKSKUL_HEADERS, balik: false,
+      bersih: function (it) { var n = nilaiEkskul(it); return n.nama ? n : null; },
+      kunci: function (o) { return String(o.nama).toLowerCase(); }
+    },
     guru: {
       nama: "Guru", headers: GURU_HEADERS, balik: false,
       bersih: function (it) { var n = nilaiGuru(it); n.foto_url = String(it.foto_url || "").trim().substring(0, 500); return n.nama && n.jabatan ? n : null; },
@@ -811,10 +889,11 @@ function importBawaan(body) {
     });
     // daftar galeri/prestasi ditampilkan dari baris terbawah: balik agar urutan tampil sama dengan HTML asli
     if (cfg.balik) baru.reverse();
-    var dasarUrutan = jenis === "guru" ? maxUrutanGuru(sh) : 0;
+    var urutBerurut = jenis === "guru" || jenis === "ekskul";
+    var dasarUrutan = urutBerurut ? maxUrutanGuru(sh) : 0;
     var rows = baru.map(function (o, i) {
       o.id = Utilities.getUuid();
-      if (jenis === "guru") o.urutan = dasarUrutan + i + 1;
+      if (urutBerurut) o.urutan = dasarUrutan + i + 1;
       return headers.map(function (h) { return o[h] === undefined ? "" : o[h]; });
     });
     if (rows.length) {
@@ -868,6 +947,9 @@ function doGet(e) {
   }
   if (action === "list_guru") {
     return listGuru(!!e.parameter.meta);
+  }
+  if (action === "list_ekskul") {
+    return listEkskul(!!e.parameter.meta);
   }
   if (action === "get_web_settings") {
     return jsonOutput(getWebSettings());
@@ -963,6 +1045,19 @@ function doPost(e) {
   if (action === "delete_prestasi") {
     if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
     return deleteRow("Prestasi", body.id);
+  }
+  if (action === "add_ekskul") {
+    return simpanEkskul(body, false);
+  }
+  if (action === "update_ekskul") {
+    return simpanEkskul(body, true);
+  }
+  if (action === "delete_ekskul") {
+    if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+    return deleteRow("Ekstrakurikuler", body.id);
+  }
+  if (action === "reorder_ekskul") {
+    return reorderEkskul(body);
   }
   if (action === "add_guru") {
     return simpanGuru(body, false);
