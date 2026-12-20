@@ -119,7 +119,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
         document.querySelectorAll(".contact-item").forEach(function (item) {
             var h = item.querySelector("h6");
             var p = item.querySelector("p");
-            if (!h || !p) return;
+            if (!h || !p || p.hasAttribute("data-k")) return;
             var nilai = peta[h.textContent.trim()];
             if (ada(nilai)) setTeks(p, nilai);
         });
@@ -291,6 +291,174 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
         );
     }
 
+
+    // ---------- Konten halaman (teks, daftar, kartu, gambar) ----------
+    // Elemen diberi atribut data-k-* di HTML. Nilai kosong = tetap memakai isi bawaan di HTML.
+    function urlGambar(u, lebar) {
+        u = String(u || "").trim();
+        if (u.indexOf("drive.google.com") === -1) return u;
+        var m = u.match(/\/d\/([a-zA-Z0-9_-]+)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        return m ? "https://lh3.googleusercontent.com/d/" + m[1] + "=w" + (lebar || 1200) : u;
+    }
+
+    function urlTautan(u) {
+        u = String(u || "").trim();
+        if (/^\s*javascript:/i.test(u)) return "";
+        if (u.indexOf("drive.google.com") !== -1) return u;
+        return u;
+    }
+
+    // Teks dengan **tebal**, *miring*, dan baris baru. Ikon <i class="bi"> di depan elemen dipertahankan.
+    function setRich(el, nilai) {
+        var ikon = [];
+        Array.prototype.forEach.call(el.children, function (c) {
+            if (c.tagName === "I" && /\bbi\b/.test(c.className)) ikon.push(c);
+        });
+        while (el.firstChild) el.removeChild(el.firstChild);
+        ikon.forEach(function (c) {
+            el.appendChild(c);
+            if (!/\bme-\d/.test(c.className)) el.appendChild(document.createTextNode(" "));
+        });
+        String(nilai).split(/\r?\n/).forEach(function (baris, i) {
+            if (i > 0) el.appendChild(document.createElement("br"));
+            baris.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).forEach(function (bag) {
+                if (!bag) return;
+                var m = /^\*\*([^*]+)\*\*$/.exec(bag);
+                if (m) {
+                    var s = document.createElement("strong");
+                    s.textContent = m[1];
+                    el.appendChild(s);
+                    return;
+                }
+                m = /^\*([^*]+)\*$/.exec(bag);
+                if (m) {
+                    var e = document.createElement("em");
+                    e.textContent = m[1];
+                    el.appendChild(e);
+                    return;
+                }
+                el.appendChild(document.createTextNode(bag));
+            });
+        });
+    }
+
+    function setDaftar(ul, nilai) {
+        var baris = String(nilai).split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!baris.length) return;
+        var contoh = ul.querySelector("li");
+        var tpl = contoh ? contoh.cloneNode(true) : document.createElement("li");
+        while (ul.firstChild) ul.removeChild(ul.firstChild);
+        baris.forEach(function (b) {
+            var li = tpl.cloneNode(true);
+            setRich(li, b);
+            ul.appendChild(li);
+        });
+    }
+
+    function setIkon(el, nama) {
+        nama = String(nama || "").trim().replace(/^bi\s+/, "");
+        if (!nama) return;
+        if (nama.indexOf("bi-") !== 0) nama = "bi-" + nama;
+        if (!/^bi-[a-z0-9-]+$/.test(nama)) return;
+        el.className = el.className.replace(/\bbi-[a-z0-9-]+/g, "").replace(/\s+/g, " ").trim() + " " + nama;
+    }
+
+    var WARNA_KARTU = ["success", "warning", "primary", "info", "danger", "secondary"];
+    function warnai(item, i) {
+        var w = WARNA_KARTU[i % WARNA_KARTU.length];
+        var kotak = item.querySelector(".feature-icon");
+        if (kotak) kotak.className = kotak.className.replace(/\bbg-[a-z]+-subtle\b/, "bg-" + w + "-subtle");
+        var ikon = item.querySelector(".feature-icon i");
+        if (ikon) ikon.className = ikon.className.replace(/\btext-(success|warning|primary|info|danger|secondary)\b/, "text-" + w);
+    }
+
+    function isiTarget(item, spec, nilai) {
+        spec.split(";").forEach(function (bagian) {
+            var p = bagian.split("@");
+            var el = p[0] === "." ? item : item.querySelector(p[0]);
+            if (!el) return;
+            var at = p[1];
+            if (at === "icon") setIkon(el, nilai);
+            else if (at === "list") setDaftar(el, nilai);
+            else if (at === "src") { if (ada(nilai)) el.setAttribute("src", urlGambar(nilai, 900)); }
+            else if (at === "href") { if (ada(nilai)) el.setAttribute("href", urlGambar(nilai, 1600)); }
+            else if (at === "data-target") {
+                if (ada(nilai) && !isNaN(parseInt(nilai, 10))) {
+                    el.setAttribute("data-target", parseInt(nilai, 10));
+                    if (el.getAttribute("data-selesai") === "1") el.textContent = parseInt(nilai, 10);
+                }
+            } else if (at) { el.setAttribute(at, nilai); }
+            else setRich(el, nilai);
+        });
+    }
+
+    // Memakai kartu yang sudah ada (urutan pertama dipertahankan); kartu tambahan menyalin kartu terakhir.
+    function terapkanKartu(wadah, items, peta, pakaiWarna) {
+        var sw = wadah.closest(".swiper");
+        if (sw && sw.swiper) sw.swiper.destroy(true, true);
+        var ada_ = Array.prototype.filter.call(wadah.children, function (c) { return !/swiper-slide-duplicate/.test(c.className); });
+        Array.prototype.filter.call(wadah.children, function (c) { return /swiper-slide-duplicate/.test(c.className); }).forEach(function (c) { c.remove(); });
+        if (!ada_.length || !items.length) return;
+        var asli = ada_.length;
+        var contoh = ada_[ada_.length - 1];
+        items.forEach(function (it, i) {
+            var kartu = ada_[i];
+            if (!kartu) {
+                kartu = contoh.cloneNode(true);
+                wadah.appendChild(kartu);
+                ada_.push(kartu);
+                if (pakaiWarna) warnai(kartu, i);
+            }
+            Object.keys(peta).forEach(function (k) {
+                var v = it[k];
+                if (v === undefined) v = "";
+                isiTarget(kartu, peta[k], v);
+            });
+        });
+        for (var j = ada_.length - 1; j >= items.length; j--) ada_[j].remove();
+        if (sw && typeof window.initTestimoniSwiper === "function") window.initTestimoniSwiper();
+    }
+
+    function terapkanKonten(s) {
+        var tampil = function (k) { return String(s[k]).toLowerCase() !== "tidak"; };
+        document.querySelectorAll("[data-k-show]").forEach(function (el) {
+            var k = el.getAttribute("data-k-show");
+            if (!(k in s)) return;
+            el.style.display = tampil(k) ? "" : "none";
+        });
+        document.querySelectorAll("[data-k]").forEach(function (el) {
+            var k = el.getAttribute("data-k");
+            if (ada(s[k])) setRich(el, s[k]);
+        });
+        document.querySelectorAll("[data-k-href]").forEach(function (el) {
+            var k = el.getAttribute("data-k-href");
+            var u = urlTautan(s[k]);
+            if (ada(u)) el.setAttribute("href", u);
+        });
+        document.querySelectorAll("[data-k-list]").forEach(function (el) {
+            var k = el.getAttribute("data-k-list");
+            if (ada(s[k])) setDaftar(el, s[k]);
+        });
+        document.querySelectorAll("[data-k-img]").forEach(function (el) {
+            var k = el.getAttribute("data-k-img");
+            if (ada(s[k])) el.setAttribute("src", urlGambar(s[k], k === "logo_url" ? 400 : 1400));
+        });
+        if (ada(s.logo_url)) {
+            document.querySelectorAll('link[rel~="icon"]').forEach(function (l) { l.setAttribute("href", urlGambar(s.logo_url, 128)); });
+        }
+        document.querySelectorAll("[data-k-cards]").forEach(function (el) {
+            var k = el.getAttribute("data-k-cards");
+            if (!ada(s[k])) return;
+            var items, peta;
+            try {
+                items = JSON.parse(s[k]);
+                peta = JSON.parse(el.getAttribute("data-k-map") || "{}");
+            } catch (e) { return; }
+            if (!Array.isArray(items) || !items.length) return;
+            terapkanKartu(el, items, peta, el.hasAttribute("data-k-warna"));
+        });
+    }
+
     // ---------- Beranda: statistik ----------
     function terapkanStatistik(s) {
         // Hanya elemen yang diberi data-stat="siswa|guru|kelas|prestasi" (beranda).
@@ -347,6 +515,7 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
             terapkanMenu(s);
             terapkanBanner(s);
             terapkanStatistik(s);
+            terapkanKonten(s);
             terapkanModeTampilan(s);
             terapkanJudul(s);
             terapkanPemeliharaan(s);

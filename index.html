@@ -83,7 +83,7 @@
     <nav class="navbar navbar-expand-xl navbar-light bg-white shadow-sm sticky-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="index.html">
-                <img src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
+                <img data-k-img="logo_url" src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
                 <div class="ms-3">
                     <h4 class="m-0 fw-bold text-success" data-set="nama_navbar">MI ULUL FIKRI</h4>
                     <small data-set="lokasi_singkat">Tajurhalang - Bogor</small>
@@ -152,25 +152,25 @@
 
                 <div class="col-lg-6" data-aos="fade-right">
 
-                    <span class="badge bg-warning text-dark mb-3">
+                    <span data-k="hero_badge" class="badge bg-warning text-dark mb-3">
 
                         Selamat Datang di
 
                     </span>
 
-                    <h1>
+                    <h1 data-k="hero_judul">
 
                         MI ULUL FIKRI
 
                     </h1>
 
-                    <h2>
+                    <h2 data-k="hero_subjudul">
 
                         Tajurhalang - Bogor
 
                     </h2>
 
-                    <p>
+                    <p data-k="hero_deskripsi">
 
                         Membentuk generasi Islami yang
                         berakhlakul karimah,
@@ -182,13 +182,13 @@
 
                     <div class="mt-4">
 
-                        <a href="ppdb.html" class="btn btn-success btn-lg me-3">
+                        <a data-k="hero_btn1_label" data-k-href="hero_btn1_url" href="ppdb.html" class="btn btn-success btn-lg me-3">
 
                             PPDB ONLINE
 
                         </a>
 
-                        <a href="profil.html" class="btn btn-light btn-lg shadow">
+                        <a data-k="hero_btn2_label" data-k-href="hero_btn2_url" href="profil.html" class="btn btn-light btn-lg shadow">
 
                             Lihat Profil
 
@@ -200,7 +200,7 @@
 
                 <div class="col-lg-6 text-center" data-aos="fade-left">
 
-                    <img src="assets/img/HERO.png" class="img-fluid hero-img">
+                    <img data-k-img="hero_gambar" src="assets/img/HERO.png" class="img-fluid hero-img">
 
                 </div>
 
@@ -213,11 +213,11 @@
     <!-- Feature -->
     <!-- ===================== -->
 
-    <section class="feature py-5">
+    <section data-k-show="tampil_fitur" class="feature py-5">
 
         <div class="container">
 
-            <div class="row g-4">
+            <div data-k-cards="beranda_fitur" data-k-map='{"ikon": ".feature-icon i@icon", "judul": "h4", "isi": "p"}' data-k-warna="1" class="row g-4">
 
                 <div class="col-lg-3 col-md-6">
 
@@ -310,7 +310,7 @@
     <!-- Sambutan -->
     <!-- ===================== -->
 
-    <section class="kepsek py-5 ">
+    <section data-k-show="tampil_sambutan" class="kepsek py-5 ">
 
         <div class="container">
 
@@ -318,23 +318,23 @@
 
                 <div class="col-lg-5 text-center">
 
-                    <img src="assets/img/kepala-sekolah.png" class="img-fluid rounded-4 shadow" alt="Kepala Sekolah">
+                    <img data-k-img="kepsek_foto" src="assets/img/kepala-sekolah.png" class="img-fluid rounded-4 shadow" alt="Kepala Sekolah">
 
                 </div>
 
                 <div class="col-lg-7">
 
-                    <span class="text-success fw-bold">
+                    <span data-k="sambutan_label" class="text-success fw-bold">
                         Sambutan Kepala Madrasah
                     </span>
 
-                    <h2 class="fw-bold mt-2">
+                    <h2 data-k="sambutan_judul" class="fw-bold mt-2">
 
                         Selamat Datang di MI Ulul Fikri
 
                     </h2>
 
-                    <p class=" mt-4">
+                    <p data-k="sambutan_isi" class=" mt-4">
 
                         Assalamu'alaikum warahmatullahi wabarakatuh.
 
@@ -349,7 +349,7 @@
 
                     </p>
 
-                    <a href="profil.html" class="btn btn-success mt-3">
+                    <a data-k="sambutan_tombol" data-k-href="sambutan_tombol_url" href="profil.html" class="btn btn-success mt-3">
 
                         Selengkapnya
 
@@ -366,7 +366,7 @@
     <!-- Statistik -->
     <!-- ===================== -->
 
-    <section class="counter py-5">
+    <section data-k-show="tampil_statistik" class="counter py-5">
 
         <div class="container">
 
@@ -421,13 +421,13 @@
     <!-- Berita -->
     <!-- ===================== -->
 
-    <section class="berita py-5">
+    <section data-k-show="tampil_berita" class="berita py-5">
 
         <div class="container">
 
             <div class="d-flex justify-content-between mb-4">
 
-                <h2 class="fw-bold">
+                <h2 data-k="berita_judul" class="fw-bold">
 
                     Berita Terbaru
 
@@ -454,7 +454,7 @@
     <!-- Pengumuman -->
     <!-- ===================== -->
 
-    <section class="pengumuman py-5">
+    <section data-k-show="tampil_pengumuman" class="pengumuman py-5">
 
         <div class="container">
 
@@ -462,7 +462,7 @@
 
                 <div class="col-lg-8">
 
-                    <h2 class="fw-bold mb-4">
+                    <h2 data-k="pengumuman_judul" class="fw-bold mb-4">
 
                         Pengumuman
 
@@ -476,26 +476,26 @@
 
                 </div>
 
-                <div class="col-lg-4">
+                <div data-k-show="ppdb_kartu_tampil" class="col-lg-4">
 
                     <div class="card border-0 shadow bg-success text-white">
 
                         <div class="card-body text-center">
 
-                            <h3>
+                            <h3 data-k="ppdb_kartu_judul">
 
                                 PPDB 2026/2027
 
                             </h3>
 
-                            <p>
+                            <p data-k="ppdb_kartu_isi">
 
                                 Pendaftaran Peserta Didik Baru
                                 telah dibuka.
 
                             </p>
 
-                            <a href="ppdb.html" class="btn btn-warning">
+                            <a data-k="ppdb_kartu_tombol" data-k-href="ppdb_kartu_tombol_url" href="ppdb.html" class="btn btn-warning">
 
                                 Daftar Sekarang
 
@@ -516,17 +516,17 @@
     <!-- GALERI -->
     <!-- ===================== -->
 
-    <section class="gallery py-5">
+    <section data-k-show="tampil_galeri" class="gallery py-5">
 
         <div class="container">
 
             <div class="text-center mb-5">
 
-                <h2 class="fw-bold">
+                <h2 data-k="galeri_judul" class="fw-bold">
                     Galeri Kegiatan
                 </h2>
 
-                <p>
+                <p data-k="galeri_deskripsi">
                     Dokumentasi kegiatan MI Ulul Fikri
                 </p>
 
@@ -543,21 +543,21 @@
     <!-- PRESTASI SEKOLAH -->
     <!-- ===================== -->
 
-    <section class="prestasi py-5">
+    <section data-k-show="tampil_prestasi" class="prestasi py-5">
 
         <div class="container">
 
             <div class="text-center mb-5">
 
-                <span class="text-success fw-bold">
+                <span data-k="prestasi_label" class="text-success fw-bold">
                     Prestasi Kami
                 </span>
 
-                <h2 class="fw-bold">
+                <h2 data-k="prestasi_judul" class="fw-bold">
                     Prestasi MI Ulul Fikri
                 </h2>
 
-                <p>
+                <p data-k="prestasi_deskripsi">
                     Berbagai prestasi akademik maupun non-akademik yang telah diraih oleh peserta didik.
                 </p>
 
@@ -760,21 +760,21 @@
     <!-- TESTIMONI -->
     <!-- ===================== -->
 
-    <section class="testimoni py-5 ">
+    <section data-k-show="tampil_testimoni" class="testimoni py-5 ">
 
         <div class="container">
 
             <div class="text-center mb-5">
 
-                <span class="text-success fw-bold">
+                <span data-k="testimoni_label" class="text-success fw-bold">
                     Testimoni
                 </span>
 
-                <h2 class="fw-bold">
+                <h2 data-k="testimoni_judul" class="fw-bold">
                     Apa Kata Orang Tua & Alumni?
                 </h2>
 
-                <p>
+                <p data-k="testimoni_deskripsi">
                     Kepercayaan dan kepuasan mereka adalah motivasi kami untuk terus memberikan pendidikan terbaik.
                 </p>
 
@@ -782,7 +782,7 @@
 
             <div class="swiper testimonialSwiper">
 
-                <div class="swiper-wrapper">
+                <div data-k-cards="beranda_testimoni" data-k-map='{"isi": "p", "nama": "h5", "peran": ".testimonial-profile span", "foto": "img@src"}' class="swiper-wrapper">
 
                     <!-- Testimoni 1 -->
                     <div class="swiper-slide">
@@ -927,21 +927,21 @@
     <!-- LOKASI SEKOLAH -->
     <!-- ===================== -->
 
-    <section class="lokasi py-5">
+    <section data-k-show="tampil_lokasi" class="lokasi py-5">
 
         <div class="container">
 
             <div class="text-center mb-5">
 
-                <span class="text-success fw-bold">
+                <span data-k="lokasi_label" class="text-success fw-bold">
                     Lokasi Sekolah
                 </span>
 
-                <h2 class="fw-bold">
+                <h2 data-k="lokasi_judul" class="fw-bold">
                     Kunjungi MI Ulul Fikri
                 </h2>
 
-                <p>
+                <p data-k="lokasi_deskripsi">
                     Kami siap menyambut Anda di lingkungan sekolah yang nyaman, aman, dan Islami.
                 </p>
 
@@ -1075,7 +1075,7 @@
             <div class="row gy-5">
                 <div class="col-lg-4">
                     <div class="footer-brand">
-                        <img src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
+                        <img data-k-img="logo_url" src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
                         <h3 data-set="nama_madrasah">MI Ulul Fikri</h3>
                         <p data-set="deskripsi_footer">Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami,
                             cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.</p>
@@ -1178,8 +1178,8 @@
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 
     <!-- JS -->
-    <script src="js/settings.js?v=2"></script>
-    <script src="js/main.js"></script>
+    <script src="js/settings.js?v=3"></script>
+    <script src="js/main.js?v=2"></script>
     <script src="js/content.js?v=7"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {

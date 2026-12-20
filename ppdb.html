@@ -56,7 +56,7 @@
     <nav class="navbar navbar-expand-xl navbar-light bg-white shadow-sm sticky-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="index.html">
-                <img src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
+                <img data-k-img="logo_url" src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
                 <div class="ms-3">
                     <h4 class="m-0 fw-bold text-success" data-set="nama_navbar">MI ULUL FIKRI</h4>
                     <small data-set="lokasi_singkat">Tajurhalang - Bogor</small>
@@ -117,8 +117,8 @@
 
             <div class="text-center mb-5">
                 <span class="badge bg-warning text-dark mb-2" id="badgeTahunAjaran">PPDB 2026/2027</span>
-                <h2 class="fw-bold">Formulir Pendaftaran Peserta Didik Baru</h2>
-                <p class="text-muted">Isi data dengan benar dan lengkap. Setelah submit, kamu akan diarahkan ke
+                <h2 data-k="ppdb_judul" class="fw-bold">Formulir Pendaftaran Peserta Didik Baru</h2>
+                <p data-k="ppdb_deskripsi" class="text-muted">Isi data dengan benar dan lengkap. Setelah submit, kamu akan diarahkan ke
                     WhatsApp admin untuk konfirmasi lebih lanjut.</p>
             </div>
 
@@ -233,7 +233,7 @@
                                 <label class="form-label fw-semibold">
                                     <i class="bi bi-bank"></i> Rekening Pembayaran (pilih salah satu)
                                 </label>
-                                <div class="row g-3">
+                                <div data-k-cards="ppdb_rekening" data-k-map='{"bank": ".border > div:nth-of-type(1)", "nomor": ".border > div:nth-of-type(3)", "nama": ".border > div:nth-of-type(5)"}' class="row g-3">
                                     <div class="col-md-4">
                                         <div class="border rounded-3 p-3 h-100">
                                             <div class="fw-bold text-success mb-1">BANK BNI</div>
@@ -592,7 +592,7 @@
             <div class="row gy-5">
                 <div class="col-lg-4">
                     <div class="footer-brand">
-                        <img src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
+                        <img data-k-img="logo_url" src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
                         <h3 data-set="nama_madrasah">MI Ulul Fikri</h3>
                         <p data-set="deskripsi_footer">Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami,
                             cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.</p>
@@ -674,9 +674,9 @@
     <button id="backToTop" type="button" aria-label="Kembali ke atas"><i class="bi bi-chevron-up"></i></button>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/settings.js?v=2"></script>
-    <script src="js/main.js"></script>
-    <script src="js/ppdb.js"></script>
+    <script src="js/settings.js?v=3"></script>
+    <script src="js/main.js?v=2"></script>
+    <script src="js/ppdb.js?v=2"></script>
 
 </body>
 

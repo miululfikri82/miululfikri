@@ -83,9 +83,14 @@ document.addEventListener("DOMContentLoaded", function () {
    TESTIMONI SLIDER
 ========================== */
 
-if (typeof Swiper !== "undefined" && document.querySelector(".testimonialSwiper")) {
+// Dibungkus fungsi supaya bisa dipanggil ulang saat isi testimoni diubah dari admin (js/settings.js).
+window.initTestimoniSwiper = function () {
+    if (typeof Swiper === "undefined" || !document.querySelector(".testimonialSwiper")) return;
 
-    const testimonialSwiper = new Swiper(".testimonialSwiper", {
+    const lama = document.querySelector(".testimonialSwiper").swiper;
+    if (lama) lama.destroy(true, true);
+
+    new Swiper(".testimonialSwiper", {
         loop: true,
 
         autoplay: {
@@ -112,8 +117,9 @@ if (typeof Swiper !== "undefined" && document.querySelector(".testimonialSwiper"
             }
         }
     });
+};
 
-}
+window.initTestimoniSwiper();
 
 /*========================================
 BACK TO TOP

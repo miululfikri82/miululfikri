@@ -57,7 +57,7 @@
     <nav class="navbar navbar-expand-xl navbar-light bg-white shadow-sm sticky-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="index.html">
-                <img src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
+                <img data-k-img="logo_url" src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
                 <div class="ms-3">
                     <h4 class="m-0 fw-bold text-success" data-set="nama_navbar">MI ULUL FIKRI</h4>
                     <small data-set="lokasi_singkat">Tajurhalang - Bogor</small>
@@ -121,9 +121,9 @@
         <div class="container">
 
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Kesiswaan</span>
-                <h2 class="fw-bold">Program Kesiswaan</h2>
-                <p class="text-muted mx-auto" style="max-width:720px;">
+                <span data-k="kesiswaan_label" class="badge bg-warning text-dark mb-2">Kesiswaan</span>
+                <h2 data-k="kesiswaan_judul" class="fw-bold">Program Kesiswaan</h2>
+                <p data-k="kesiswaan_deskripsi" class="text-muted mx-auto" style="max-width:720px;">
                     Program Kesiswaan MI Ulul Fikri bertujuan membentuk peserta didik yang beriman, berakhlak mulia,
                     disiplin, berprestasi, serta memiliki jiwa kepemimpinan melalui berbagai program pembinaan yang
                     terintegrasi dengan nilai-nilai Islam dan Profil Pelajar Pancasila.
@@ -133,7 +133,7 @@
             <!-- ==========================
                  2. TIGA PROGRAM UNGGULAN
             ========================== -->
-            <div class="row g-4">
+            <div data-k-cards="kesiswaan_kartu" data-k-map='{"ikon": ".feature-icon i@icon", "judul": "h4", "isi": "p"}' data-k-warna="1" class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="feature-card h-100">
                         <div class="feature-icon bg-success-subtle"><i class="bi bi-people-fill text-success"></i></div>
@@ -172,7 +172,7 @@
     ========================== -->
     <section class="py-5" style="background: linear-gradient(135deg, #198754, #0B5D3B);">
         <div class="container">
-            <div class="row g-4 text-center text-white">
+            <div data-k-cards="kesiswaan_stat" data-k-map='{"ikon": "i@icon", "angka": ".counter-number@data-target", "label": "p"}' class="row g-4 text-center text-white">
                 <div class="col-lg-3 col-6">
                     <i class="bi bi-people-fill fs-1 mb-2 d-block"></i>
                     <h2 class="fw-bold mb-0"><span class="counter-number" data-target="350">0</span>+</h2>
@@ -203,10 +203,10 @@
     <section class="py-5">
         <div class="container">
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Ruang Lingkup</span>
-                <h2 class="fw-bold">Bidang Pembinaan Kesiswaan</h2>
+                <span data-k="bidang_label" class="badge bg-warning text-dark mb-2">Ruang Lingkup</span>
+                <h2 data-k="bidang_judul" class="fw-bold">Bidang Pembinaan Kesiswaan</h2>
             </div>
-            <div class="row g-4">
+            <div data-k-cards="bidang_kartu" data-k-map='{"ikon": ".feature-icon i@icon", "judul": "h4", "daftar": "ul@list"}' data-k-warna="1" class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="feature-card h-100">
                         <div class="feature-icon bg-success-subtle"><i class="bi bi-moon-stars-fill text-success"></i>
@@ -285,12 +285,12 @@
     <section class="gallery py-5">
         <div class="container">
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Dokumentasi</span>
-                <h2 class="fw-bold">Galeri Kegiatan Kesiswaan</h2>
-                <p class="text-muted">Momen pembinaan dan kegiatan peserta didik MI Ulul Fikri.</p>
+                <span data-k="ks_galeri_label" class="badge bg-warning text-dark mb-2">Dokumentasi</span>
+                <h2 data-k="ks_galeri_judul" class="fw-bold">Galeri Kegiatan Kesiswaan</h2>
+                <p data-k="ks_galeri_deskripsi" class="text-muted">Momen pembinaan dan kegiatan peserta didik MI Ulul Fikri.</p>
             </div>
             <!-- Ganti src gambar berikut dengan foto kegiatan kesiswaan yang sebenarnya -->
-            <div class="row g-4">
+            <div data-k-cards="ks_galeri_foto" data-k-map='{"foto": "img@src;a.gallery-btn@href", "label": ".gallery-overlay span", "judul": ".gallery-overlay h4;img@alt"}' class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="gallery-item">
                         <img src="assets/img/kesiswaan/upacara.jpg" alt="Upacara Bendera">
@@ -368,14 +368,14 @@
         <div class="container">
             <div class="row g-4 align-items-center">
                 <div class="col-lg-6">
-                    <span class="badge bg-warning text-dark mb-2">Kedisiplinan</span>
-                    <h2 class="fw-bold mb-3">Tata Tertib Peserta Didik</h2>
-                    <p class="text-muted">
+                    <span data-k="tatib_label" class="badge bg-warning text-dark mb-2">Kedisiplinan</span>
+                    <h2 data-k="tatib_judul" class="fw-bold mb-3">Tata Tertib Peserta Didik</h2>
+                    <p data-k="tatib_deskripsi" class="text-muted">
                         Tata tertib peserta didik disusun sebagai pedoman perilaku sehari-hari di madrasah, meliputi
                         aturan kehadiran, seragam, ibadah, sopan santun, dan sanksi pelanggaran, guna mendukung
                         terciptanya lingkungan belajar yang aman, disiplin, dan islami.
                     </p>
-                    <a href="assets/pdf/Tata tertib siswa madrasah ibtidaiyah ulul fikri.pdf" target="_blank"
+                    <a data-k="tatib_pdf_label" data-k-href="tatib_pdf_url" href="assets/pdf/Tata tertib siswa madrasah ibtidaiyah ulul fikri.pdf" target="_blank"
                         class="btn btn-success rounded-pill px-4 py-2 mt-2">
                         <i class="bi bi-download me-2"></i>Unduh Tata Tertib (PDF)
                     </a>
@@ -384,7 +384,7 @@
                     <div class="contact-card">
                         <h5 class="fw-bold mb-3"><i class="bi bi-list-check text-success me-2"></i>Poin Utama Tata
                             Tertib</h5>
-                        <ul class="mb-0 ps-3">
+                        <ul data-k-list="tatib_poin" class="mb-0 ps-3">
                             <li>Hadir di madrasah tepat waktu, maksimal 15 menit sebelum bel masuk.</li>
                             <li>Mengenakan seragam sesuai jadwal dengan rapi dan sopan.</li>
                             <li>Mengikuti kegiatan ibadah dan pembiasaan harian dengan tertib.</li>
@@ -403,14 +403,14 @@
     <section class="py-5" style="background: var(--section-bg);">
         <div class="container">
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Bimbingan Konseling</span>
-                <h2 class="fw-bold">Layanan Pengaduan & Konseling</h2>
-                <p class="text-muted mx-auto" style="max-width:680px;">
+                <span data-k="layanan_label" class="badge bg-warning text-dark mb-2">Bimbingan Konseling</span>
+                <h2 data-k="layanan_judul" class="fw-bold">Layanan Pengaduan & Konseling</h2>
+                <p data-k="layanan_deskripsi" class="text-muted mx-auto" style="max-width:680px;">
                     Bidang Kesiswaan menyediakan layanan pendampingan bagi peserta didik dan orang tua/wali terkait
                     perkembangan belajar, perilaku, maupun permasalahan lain yang dihadapi siswa selama di madrasah.
                 </p>
             </div>
-            <div class="row g-4">
+            <div data-k-cards="layanan_kartu" data-k-map='{"ikon": ".contact-item i@icon", "judul": "h6", "isi": "p"}' class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="contact-card h-100 text-center">
                         <div class="contact-item justify-content-center">
@@ -461,20 +461,20 @@
     <section class="lokasi py-5">
         <div class="container">
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Kontak</span>
-                <h2 class="fw-bold">Kontak Bidang Kesiswaan</h2>
+                <span data-k="ks_kontak_label" class="badge bg-warning text-dark mb-2">Kontak</span>
+                <h2 data-k="ks_kontak_judul" class="fw-bold">Kontak Bidang Kesiswaan</h2>
             </div>
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <div class="contact-card">
-                        <h3 class="mb-4">Hubungi Wakil Kepala Bidang Kesiswaan</h3>
+                        <h3 data-k="ks_kontak_sub" class="mb-4">Hubungi Wakil Kepala Bidang Kesiswaan</h3>
                         <div class="row g-4">
                             <div class="col-md-6">
                                 <div class="contact-item">
                                     <i class="bi bi-telephone-fill"></i>
                                     <div>
                                         <h6>Telepon / WhatsApp</h6>
-                                        <p>+62895375689961</p>
+                                        <p data-k="ks_telepon">+62895375689961</p>
                                     </div>
                                 </div>
                             </div>
@@ -483,7 +483,7 @@
                                     <i class="bi bi-envelope-fill"></i>
                                     <div>
                                         <h6>Email</h6>
-                                        <p>miululfikri82@gmail.com</p>
+                                        <p data-k="ks_email">miululfikri82@gmail.com</p>
                                     </div>
                                 </div>
                             </div>
@@ -492,7 +492,7 @@
                                     <i class="bi bi-clock-fill"></i>
                                     <div>
                                         <h6>Jam Layanan</h6>
-                                        <p>Senin - Sabtu, 07.00 - 14.00 WIB</p>
+                                        <p data-k="ks_jam">Senin - Sabtu, 07.00 - 14.00 WIB</p>
                                     </div>
                                 </div>
                             </div>
@@ -501,7 +501,7 @@
                                     <i class="bi bi-geo-alt-fill"></i>
                                     <div>
                                         <h6>Lokasi</h6>
-                                        <p>MI Ulul Fikri, Tajurhalang, Bogor</p>
+                                        <p data-k="ks_lokasi">MI Ulul Fikri, Tajurhalang, Bogor</p>
                                     </div>
                                 </div>
                             </div>
@@ -520,7 +520,7 @@
             <div class="row gy-5">
                 <div class="col-lg-4">
                     <div class="footer-brand">
-                        <img src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
+                        <img data-k-img="logo_url" src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
                         <h3 data-set="nama_madrasah">MI Ulul Fikri</h3>
                         <p data-set="deskripsi_footer">Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami,
                             cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.</p>
@@ -602,8 +602,8 @@
     <button id="backToTop" type="button" aria-label="Kembali ke atas"><i class="bi bi-chevron-up"></i></button>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/settings.js?v=2"></script>
-    <script src="js/main.js"></script>
+    <script src="js/settings.js?v=3"></script>
+    <script src="js/main.js?v=2"></script>
 
 </body>
 

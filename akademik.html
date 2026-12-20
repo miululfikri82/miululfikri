@@ -56,7 +56,7 @@
     <nav class="navbar navbar-expand-xl navbar-light bg-white shadow-sm sticky-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="index.html">
-                <img src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
+                <img data-k-img="logo_url" src="assets/img/logo.png" width="56" height="56" alt="Logo MI Ulul Fikri">
                 <div class="ms-3">
                     <h4 class="m-0 fw-bold text-success" data-set="nama_navbar">MI ULUL FIKRI</h4>
                     <small data-set="lokasi_singkat">Tajurhalang - Bogor</small>
@@ -117,13 +117,13 @@
         <div class="container">
 
             <div class="text-center mb-5">
-                <span class="badge bg-warning text-dark mb-2">Akademik</span>
-                <h2 class="fw-bold">Program Akademik</h2>
-                <p class="text-muted">Kurikulum berkualitas untuk mencetak peserta didik yang unggul dan berprestasi.
+                <span data-k="akademik_label" class="badge bg-warning text-dark mb-2">Akademik</span>
+                <h2 data-k="akademik_judul" class="fw-bold">Program Akademik</h2>
+                <p data-k="akademik_deskripsi" class="text-muted">Kurikulum berkualitas untuk mencetak peserta didik yang unggul dan berprestasi.
                 </p>
             </div>
 
-            <div class="row g-4 mb-5">
+            <div data-k-cards="akademik_kartu" data-k-map='{"ikon": ".feature-icon i@icon", "judul": "h4", "isi": "p"}' data-k-warna="1" class="row g-4 mb-5">
                 <div class="col-lg-4 col-md-6">
                     <div class="feature-card h-100">
                         <div class="feature-icon bg-success-subtle"><i class="bi bi-mortarboard-fill text-success"></i>
@@ -157,10 +157,10 @@
                 <div class="col-lg-6">
                     <div class="prestasi-card h-100">
                         <div class="prestasi-icon"><i class="bi bi-house-door-fill"></i></div>
-                        <h4>Kelas Reguler</h4>
-                        <p class="mb-2">Fasilitas standar, program pembelajaran reguler, <strong>gratis (Free
+                        <h4 data-k="kelas_reguler_judul">Kelas Reguler</h4>
+                        <p data-k="kelas_reguler_isi" class="mb-2">Fasilitas standar, program pembelajaran reguler, <strong>gratis (Free
                                 SPP)</strong>.</p>
-                        <p class="small text-muted mb-0">
+                        <p data-k="kelas_reguler_jam" class="small text-muted mb-0">
                             Kelas 1: 07.00 - 11.00 &nbsp;|&nbsp; Kelas 2, 5 &amp; 6: 07.00 - ba'da Dzuhur
                             &nbsp;|&nbsp; Kelas 3 &amp; 4 (siang): 13.00 - 17.00
                         </p>
@@ -169,10 +169,10 @@
                 <div class="col-lg-6">
                     <div class="prestasi-card h-100">
                         <div class="prestasi-icon"><i class="bi bi-snow2"></i></div>
-                        <h4>Kelas Intensif</h4>
-                        <p class="mb-2">Ruang ber-AC, materi &amp; sumber belajar lebih lengkap, program dan jam
+                        <h4 data-k="kelas_intensif_judul">Kelas Intensif</h4>
+                        <p data-k="kelas_intensif_isi" class="mb-2">Ruang ber-AC, materi &amp; sumber belajar lebih lengkap, program dan jam
                             belajar lebih intensif. <strong>Berbayar (SPP)</strong>.</p>
-                        <p class="small text-muted mb-0">
+                        <p data-k="kelas_intensif_jam" class="small text-muted mb-0">
                             Kelas 1-3: 07.00 - ba'da Dzuhur &nbsp;|&nbsp; Kelas 4-6: 07.00 - 13.30
                         </p>
                     </div>
@@ -190,7 +190,7 @@
             <div class="row gy-5">
                 <div class="col-lg-4">
                     <div class="footer-brand">
-                        <img src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
+                        <img data-k-img="logo_url" src="assets/img/logo.png" alt="Logo MI Ulul Fikri">
                         <h3 data-set="nama_madrasah">MI Ulul Fikri</h3>
                         <p data-set="deskripsi_footer">Madrasah Ibtidaiyah yang berkomitmen mencetak generasi Islami,
                             cerdas, berprestasi, berakhlakul karimah, serta siap menghadapi tantangan masa depan.</p>
@@ -272,8 +272,8 @@
     <button id="backToTop" type="button" aria-label="Kembali ke atas"><i class="bi bi-chevron-up"></i></button>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/settings.js?v=2"></script>
-    <script src="js/main.js"></script>
+    <script src="js/settings.js?v=3"></script>
+    <script src="js/main.js?v=2"></script>
 
 </body>
 

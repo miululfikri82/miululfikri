@@ -9,7 +9,17 @@ rekap kuota, tabel saudara kandung, dan submit form
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjedZtAtzXnoxqAQ7y4KY8gKa5BjH3cfPMa_otQajEE02gKADm0poUIvA3R1Wol86sXw/exec";
 
 // GANTI dengan nomor WhatsApp admin PPDB (format: kode negara tanpa "+", contoh 62812xxxxxxx)
-const ADMIN_WA_NUMBER = "6283138735745";
+const ADMIN_WA_NUMBER = "6283138735745"; // cadangan; nomor yang berlaku diatur di admin (Konten Halaman > PPDB)
+
+// Nomor WhatsApp admin PPDB dari Konten Halaman (disimpan js/settings.js di localStorage).
+function nomorWaAdmin() {
+    try {
+        const s = JSON.parse(localStorage.getItem("web_settings_v1") || "null");
+        const n = s ? String(s.ppdb_wa_nomor || "").replace(/\D/g, "") : "";
+        if (/^\d{9,15}$/.test(n)) return n;
+    } catch (e) { /* pakai cadangan */ }
+    return ADMIN_WA_NUMBER;
+}
 
 function formatRupiah(angka) {
     const n = Number(angka) || 0;
@@ -466,7 +476,7 @@ if (ppdbForm) {
                     const pesan = encodeURIComponent(
                         `Assalamu'alaikum, saya baru saja mendaftarkan ananda ${namaAnak} untuk PPDB ${payload.tahun_ajaran || ""} kelas ${payload.kelas_pilihan || ""} (${payload.gelombang || ""}). Bersama ini saya sudah upload bukti pembayaran. Mohon konfirmasinya. Terima kasih.`
                     );
-                    const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${pesan}`;
+                    const waUrl = `https://wa.me/${nomorWaAdmin()}?text=${pesan}`;
                     statusEl.innerHTML = `<div class="alert alert-success mb-0"><i class="bi bi-check-circle-fill"></i> Pendaftaran berhasil dikirim! Mengarahkan ke WhatsApp admin... Jika tidak otomatis terbuka, <a href="${waUrl}" target="_blank" rel="noopener">klik di sini</a>.</div>`;
                     ppdbForm.reset();
                     document.getElementById("buktiBayarPreview").textContent = "";

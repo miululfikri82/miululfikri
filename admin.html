@@ -200,6 +200,33 @@
             color: var(--text);
         }
 
+        .kk-item {
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(25, 135, 84, .03);
+        }
+
+        .kk-foto {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .kk-prev {
+            width: 84px;
+            height: 64px;
+            object-fit: contain;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .min-w-0 {
+            min-width: 0;
+        }
+
         .total-biaya-box {
             background: #f1fbf6;
             border: 1px dashed #198754;
@@ -240,6 +267,7 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabPrestasi">Kelola Prestasi</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGuru">Kelola Guru</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabKonten">Konten Halaman</button></li>
         </ul>
 
         <!-- ===== TAB: VERIFIKASI PPDB ===== -->
@@ -1116,6 +1144,30 @@
         </div>
 
         <!-- ===== TAB: PENGATURAN WEBSITE ===== -->
+        <div id="tabKonten" class="admin-tab" style="display:none;">
+            <div class="admin-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Konten Halaman</h5>
+                        <small class="text-muted">Ubah tulisan, daftar, kartu, dan gambar di setiap halaman website. Isian
+                            yang tidak diubah tetap memakai teks asli halaman. Pakai <code>**tebal**</code> dan
+                            <code>*miring*</code> bila perlu.</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-success" type="button" id="kkMuat"><i
+                            class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                </div>
+                <div id="kkStatusMuat" class="small mb-2"></div>
+                <div class="accordion" id="kkAkordeon"></div>
+                <div class="ws-savebar d-flex flex-wrap align-items-center gap-3">
+                    <button class="btn btn-success" type="button" id="kkSimpan"><i class="bi bi-save"></i> Simpan Semua
+                        Perubahan</button>
+                    <span id="kkStatusSimpan" class="small"></span>
+                    <span id="kkKotor" class="small text-warning-emphasis" style="display:none;"><i
+                            class="bi bi-pencil-fill"></i> Ada perubahan yang belum disimpan</span>
+                </div>
+            </div>
+        </div>
+
         <div id="tabWebSettings" class="admin-tab" style="display:none;">
             <div class="admin-card">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -1537,7 +1589,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/bawaan.js?v=3"></script>
+    <script src="js/konten-skema.js?v=1"></script>
     <script src="js/admin.js?v=202612191"></script>
+    <script src="js/admin-konten.js?v=1"></script>
 
 </body>
 

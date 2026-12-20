@@ -209,6 +209,7 @@ PENGATURAN WEBSITE
 Disimpan di sheet "PengaturanWeb" (kolom: key, value).
 - get_web_settings  (GET)  : dibaca semua halaman publik
 - update_web_settings (POST): hanya dari admin panel
+- upload_foto_pengaturan (POST): unggah gambar untuk Konten Halaman (logo, hero, foto, dst)
 
 KEAMANAN (disarankan): di editor Apps Script buka
 Project Settings > Script Properties, tambahkan properti ADMIN_KEY
@@ -267,7 +268,132 @@ var WEB_SETTINGS_DEFAULT = {
   stat_siswa: "332",
   stat_guru: "20",
   stat_kelas: "10",
-  stat_prestasi: "225"
+  stat_prestasi: "225",
+  // ---- Konten halaman (editor "Konten Halaman" di admin) ----
+  // Nilai kosong = halaman memakai isi bawaan di file HTML. Isi bawaan ada di js/konten-skema.js.
+  logo_url: "",
+  kepsek_foto: "",
+  hero_badge: "",
+  hero_judul: "",
+  hero_subjudul: "",
+  hero_deskripsi: "",
+  hero_btn1_label: "",
+  hero_btn1_url: "",
+  hero_btn2_label: "",
+  hero_btn2_url: "",
+  hero_gambar: "",
+  beranda_fitur: "",
+  sambutan_label: "",
+  sambutan_judul: "",
+  sambutan_isi: "",
+  sambutan_tombol: "",
+  sambutan_tombol_url: "",
+  ppdb_kartu_tampil: "",
+  ppdb_kartu_judul: "",
+  ppdb_kartu_isi: "",
+  ppdb_kartu_tombol: "",
+  ppdb_kartu_tombol_url: "",
+  pengumuman_judul: "",
+  berita_judul: "",
+  galeri_judul: "",
+  galeri_deskripsi: "",
+  prestasi_label: "",
+  prestasi_judul: "",
+  prestasi_deskripsi: "",
+  testimoni_label: "",
+  testimoni_judul: "",
+  testimoni_deskripsi: "",
+  lokasi_label: "",
+  lokasi_judul: "",
+  lokasi_deskripsi: "",
+  beranda_testimoni: "",
+  tampil_fitur: "",
+  tampil_sambutan: "",
+  tampil_statistik: "",
+  tampil_berita: "",
+  tampil_pengumuman: "",
+  tampil_galeri: "",
+  tampil_prestasi: "",
+  tampil_testimoni: "",
+  tampil_lokasi: "",
+  profil_label: "",
+  profil_judul: "",
+  sekapur_judul: "",
+  sekapur_p1: "",
+  sekapur_p2: "",
+  sekapur_catatan: "",
+  profil_visi: "",
+  profil_misi: "",
+  profil_tujuan: "",
+  profil_program_rutin: "",
+  profil_kartu: "",
+  akademik_label: "",
+  akademik_judul: "",
+  akademik_deskripsi: "",
+  akademik_kartu: "",
+  kelas_reguler_judul: "",
+  kelas_reguler_isi: "",
+  kelas_reguler_jam: "",
+  kelas_intensif_judul: "",
+  kelas_intensif_isi: "",
+  kelas_intensif_jam: "",
+  kesiswaan_label: "",
+  kesiswaan_judul: "",
+  kesiswaan_deskripsi: "",
+  kesiswaan_kartu: "",
+  kesiswaan_stat: "",
+  bidang_label: "",
+  bidang_judul: "",
+  bidang_kartu: "",
+  ks_galeri_label: "",
+  ks_galeri_judul: "",
+  ks_galeri_deskripsi: "",
+  ks_galeri_foto: "",
+  tatib_label: "",
+  tatib_judul: "",
+  tatib_deskripsi: "",
+  tatib_pdf_label: "",
+  tatib_pdf_url: "",
+  tatib_poin: "",
+  layanan_label: "",
+  layanan_judul: "",
+  layanan_deskripsi: "",
+  layanan_kartu: "",
+  ks_kontak_label: "",
+  ks_kontak_judul: "",
+  ks_kontak_sub: "",
+  ks_telepon: "",
+  ks_email: "",
+  ks_jam: "",
+  ks_lokasi: "",
+  program_label: "",
+  program_judul: "",
+  program_deskripsi: "",
+  program_kartu: "",
+  ekskul_label: "",
+  ekskul_judul: "",
+  ekskul_deskripsi: "",
+  ekskul_prestasi_label: "",
+  ekskul_prestasi_judul: "",
+  ekskul_prestasi_deskripsi: "",
+  kontak_label: "",
+  kontak_judul: "",
+  kontak_sub: "",
+  guru_label: "",
+  guru_judul: "",
+  guru_deskripsi: "",
+  berita_hal_label: "",
+  berita_hal_judul: "",
+  berita_hal_deskripsi: "",
+  pengumuman_hal_label: "",
+  pengumuman_hal_judul: "",
+  pengumuman_hal_deskripsi: "",
+  galeri_hal_label: "",
+  galeri_hal_judul: "",
+  ppdb_judul: "",
+  ppdb_deskripsi: "",
+  ppdb_rekening: "",
+  ppdb_wa_nomor: ""
 };
 
 function getWebSettings() {
@@ -307,7 +433,7 @@ function setWebSettings(data) {
     if (!(key in data)) return;
     var nilai = data[key];
     if (nilai === null || nilai === undefined) nilai = "";
-    nilai = String(nilai).substring(0, 2000);
+    nilai = String(nilai).substring(0, 20000); // kartu/daftar disimpan sebagai JSON, jadi lebih panjang dari teks biasa
     if (posisi[key]) {
       sh.getRange(posisi[key], 2).setValue(nilai);
     } else {
@@ -315,6 +441,22 @@ function setWebSettings(data) {
     }
   });
   return getWebSettings();
+}
+
+// Unggah satu gambar untuk editor Konten Halaman. Mengembalikan URL Drive yang bisa dipakai di <img>.
+function uploadFotoPengaturan(body) {
+  var mime = String(body.foto_mime || "");
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(mime)) {
+    return jsonOutput({ result: "error", message: "Format gambar harus PNG, JPG, WebP, atau GIF" });
+  }
+  var base64 = String(body.foto_base64 || "");
+  if (!base64 || base64.length > 7000000) {
+    return jsonOutput({ result: "error", message: "Gambar kosong atau terlalu besar" });
+  }
+  var nama = String(body.foto_nama || "gambar").replace(/[^\w.\-]+/g, "_").substring(0, 80);
+  var url = simpanFileKeDrive("Foto Pengaturan Website", base64, nama, mime);
+  if (!url) return jsonOutput({ result: "error", message: "Gagal menyimpan gambar ke Drive" });
+  return jsonOutput({ result: "success", foto_url: url });
 }
 
 function adminKeyValid(body) {
@@ -1132,6 +1274,12 @@ function doPost(e) {
       return jsonOutput({ result: "error", message: "Kunci admin tidak cocok. Periksa ADMIN_KEY di Script Properties." });
     }
     return jsonOutput({ result: "success", data: setWebSettings(body) });
+  }
+  if (action === "upload_foto_pengaturan") {
+    if (!adminKeyValid(body)) {
+      return jsonOutput({ result: "error", message: "Kunci admin tidak cocok. Periksa ADMIN_KEY di Script Properties." });
+    }
+    return uploadFotoPengaturan(body);
   }
 
   return jsonOutput({ result: "error", message: "Aksi tidak dikenali" });
