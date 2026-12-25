@@ -423,7 +423,8 @@ const KONTEN_SKEMA = [
    }
   ]
  },
- {
+ {"id": "profil_identitas", "judul": "Profil: Identitas Madrasah", "ikon": "bi-card-list", "ket": "Tabel identitas di halaman Profil.", "fields": [{"k": "identitas_judul", "label": "Judul bagian identitas", "tipe": "text"}, {"k": "identitas_list", "label": "Data identitas (bisa ditambah, dihapus, diurutkan)", "tipe": "cards", "maks": 30, "sub": [{"k": "label", "label": "Nama data", "tipe": "text"}, {"k": "isi", "label": "Isi", "tipe": "text"}]}, {"k": "identitas_ban_url", "label": "Tautan cek akreditasi", "tipe": "url"}]},
+ {
   "id": "akademik",
   "judul": "Halaman Akademik",
   "ikon": "bi-mortarboard",
@@ -1057,6 +1058,9 @@ const KONTEN_DEFAULT = {
  "tampil_prestasi": "Ya",
  "tampil_testimoni": "Ya",
  "tampil_lokasi": "Ya",
+ "identitas_judul": "Identitas Madrasah",
+ "identitas_list": "[{\"label\": \"Nama Madrasah\", \"isi\": \"MIS Ulul Fikri\"}, {\"label\": \"NPSN\", \"isi\": \"60707110\"}, {\"label\": \"Bentuk Pendidikan\", \"isi\": \"Madrasah Ibtidaiyah (MI)\"}, {\"label\": \"Status Sekolah\", \"isi\": \"Aktif\"}, {\"label\": \"Akreditasi\", \"isi\": \"B\"}, {\"label\": \"Kementerian Pembina\", \"isi\": \"Kementerian Agama\"}, {\"label\": \"Yayasan\", \"isi\": \"Yayasan Ulul Fikri Indonesia (YUFI)\"}, {\"label\": \"SK Depag\", \"isi\": \"D/MI-10/PP.00.4/29/2004\"}, {\"label\": \"Alamat\", \"isi\": \"Kp. Karet RT 01/12\"}, {\"label\": \"Desa\", \"isi\": \"Tajurhalang\"}, {\"label\": \"Kecamatan\", \"isi\": \"Tajurhalang\"}, {\"label\": \"Kabupaten\", \"isi\": \"Bogor\"}, {\"label\": \"Provinsi\", \"isi\": \"Jawa Barat\"}, {\"label\": \"Kode Pos\", \"isi\": \"16320\"}, {\"label\": \"Telepon\", \"isi\": \"+62 831 3873 5745\"}, {\"label\": \"Email\", \"isi\": \"miululfikri82@gmail.com\"}]",
+ "identitas_ban_url": "https://ban-pdm.id/satuanpendidikan/60707110",
  "profil_label": "Profil Madrasah",
  "profil_judul": "Mengenal MI Ulul Fikri",
  "sekapur_judul": "Sekapur Sirih",
