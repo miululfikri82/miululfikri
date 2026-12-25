@@ -246,7 +246,7 @@ function muatBerita() {
             }
             list.innerHTML = beritaCache
                 .map((d) => `
-                    <div class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2 ${String(d.id) === String(beritaEditId) ? "bg-warning-subtle" : ""}">
+                    <div data-id="${escHtml(d.id)}" class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2 ${String(d.id) === String(beritaEditId) ? "bg-warning-subtle" : ""}">
                         ${d.gambar_url
                         ? `<img src="${escHtml(ubahLinkGambarAdmin(d.gambar_url))}" style="width:70px;height:50px;object-fit:cover;border-radius:6px;" class="me-1" onerror="this.style.display='none';">`
                         : ""
@@ -257,6 +257,7 @@ function muatBerita() {
                             <p class="small mb-0 text-muted">${escHtml(ringkasTeks(d.isi, 160))}</p>
                         </div>
                         <div class="d-flex gap-1 flex-shrink-0">
+                            ${tombolUrutan("berita", d.id)}
                             <button class="btn btn-sm btn-outline-primary" title="Edit" onclick="editBerita('${escHtml(d.id)}')"><i class="bi bi-pencil-square"></i> Edit</button>
                             <button class="btn btn-sm btn-outline-danger" title="Hapus" onclick="hapusBerita('${escHtml(d.id)}')"><i class="bi bi-trash"></i></button>
                         </div>
@@ -1533,6 +1534,7 @@ function galeriRenderList() {
             <div class="ga-body">
                 <div class="ga-title" title="${galeriEsc(d.judul)}">${galeriEsc(d.judul) || "<em>(tanpa judul)</em>"}</div>
                 <div class="text-muted">${galeriEsc(d.kategori)}${d.kategori && galeriRentang(d) ? " &bull; " : ""}${galeriEsc(galeriRentang(d))}</div>
+                <div class="d-flex gap-1 mt-2">${tombolUrutan("galeri", d.id)}</div>
                 <div class="d-flex gap-1 mt-2">
                     <button class="btn btn-sm btn-outline-success flex-grow-1" data-ga-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i> Ubah</button>
                     <button class="btn btn-sm btn-outline-danger" data-ga-hapus="${galeriEsc(d.id)}" aria-label="Hapus kegiatan"><i class="bi bi-trash"></i></button>
@@ -2340,4 +2342,88 @@ document.addEventListener("DOMContentLoaded", () => {
                 .catch((err) => alert(err.message));
         }
     });
+});
+
+/* ================= Susunan Berita & Galeri ================= */
+const susunanMode = { berita: "input", galeri: "input" };
+const susunanTimer = {};
+const susunanData = (jenis) => (jenis === "berita" ? beritaCache : galeriData);
+const susunanMuat = (jenis) => (jenis === "berita" ? muatBerita() : muatGaleri());
+
+function tombolUrutan(jenis, id) {
+    if (susunanMode[jenis] !== "manual") return "";
+    const data = susunanData(jenis);
+    const i = data.findIndex((x) => String(x.id) === String(id));
+    const aman = escHtml(id);
+    return `<div class="input-group input-group-sm" style="width:auto">
+        <button type="button" class="btn btn-outline-secondary" title="Naikkan" onclick="susunanPindah('${jenis}','${aman}',${i - 1})">&uarr;</button>
+        <input type="number" class="form-control text-center" style="width:64px" min="1" max="${data.length}" value="${i + 1}" aria-label="Nomor urut" onchange="susunanPindah('${jenis}','${aman}',this.value-1)">
+        <button type="button" class="btn btn-outline-secondary" title="Turunkan" onclick="susunanPindah('${jenis}','${aman}',${i + 1})">&darr;</button>
+    </div>`;
+}
+
+function susunanKirim(jenis, mode) {
+    return postAction({ action: "atur_urutan", kunci: ADMIN_PASSWORD, jenis, mode, ids: susunanData(jenis).map((x) => x.id) })
+        .then((res) => { if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan susunan. Pastikan Apps Script sudah di-deploy ulang."); });
+}
+
+function susunanPindah(jenis, id, tujuan) {
+    const data = susunanData(jenis);
+    const i = data.findIndex((x) => String(x.id) === String(id));
+    const j = Math.max(0, Math.min(data.length - 1, Math.round(tujuan)));
+    if (i < 0) return;
+    data.splice(j, 0, data.splice(i, 1)[0]);
+    const gambarUlang = () => (jenis === "galeri" ? galeriRenderList() : susunanMuatBeritaLokal());
+    gambarUlang();
+    clearTimeout(susunanTimer[jenis]);
+    susunanTimer[jenis] = setTimeout(() => {
+        susunanKirim(jenis, "manual").catch((err) => { alert(err.message); susunanMuat(jenis); });
+    }, 700);
+}
+
+// susun ulang baris berita di layar tanpa mengambil data lagi
+function susunanMuatBeritaLokal() {
+    const list = document.getElementById("beritaList");
+    const baris = new Map([...list.children].map((el) => [el.dataset.id, el]));
+    beritaCache.forEach((d, i) => {
+        const el = baris.get(String(d.id));
+        if (!el) return;
+        list.appendChild(el);
+        el.querySelector(".input-group").outerHTML = tombolUrutan("berita", d.id);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const daftar = [["berita", "beritaList"], ["galeri", "galeriList"]];
+    daftar.forEach(([jenis, idList]) => {
+        const list = document.getElementById(idList);
+        if (!list) return;
+        list.insertAdjacentHTML("beforebegin", `<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <label class="small fw-bold mb-0" for="susunan-${jenis}">Susunan tampil:</label>
+            <select id="susunan-${jenis}" class="form-select form-select-sm" style="width:auto">
+                <option value="input">Terakhir diinput (bawaan)</option>
+                <option value="terbaru">Tanggal terbaru dulu</option>
+                <option value="terlama">Tanggal terlama dulu</option>
+                <option value="manual">Atur sendiri (manual)</option>
+            </select></div>`);
+        const pilih = document.getElementById(`susunan-${jenis}`);
+        pilih.addEventListener("change", () => {
+            pilih.disabled = true;
+            susunanKirim(jenis, pilih.value)
+                .then(() => { susunanMode[jenis] = pilih.value; susunanMuat(jenis); })
+                .catch((err) => { alert(err.message); pilih.value = susunanMode[jenis]; })
+                .finally(() => { pilih.disabled = false; });
+        });
+    });
+    fetch(`${GOOGLE_SCRIPT_URL}?action=get_urutan`)
+        .then((res) => res.json())
+        .then((res) => {
+            daftar.forEach(([jenis]) => {
+                const pilih = document.getElementById(`susunan-${jenis}`);
+                if (!pilih || !res[jenis]) return;
+                susunanMode[jenis] = pilih.value = res[jenis];
+                if (res[jenis] === "manual") susunanMuat(jenis);
+            });
+        })
+        .catch(() => { }); // Apps Script lama: susunan tetap bawaan
 });

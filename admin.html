@@ -324,7 +324,8 @@
                         <div class="col-12">
                             <label class="form-label">Isi Berita</label>
                             <textarea name="isi" class="form-control" rows="10" required></textarea>
-                            <div class="form-text">Tulis seperti artikel. Kosongkan satu baris untuk membuat paragraf baru. Link
+                            <div class="form-text">Tulis seperti artikel. Kosongkan satu baris untuk membuat paragraf
+                                baru. Link
                                 (https://...) otomatis jadi bisa diklik.</div>
                         </div>
                         <div class="col-12">
@@ -644,8 +645,10 @@
         <div id="tabGaleri" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4 bawaan-box" id="galeriBawaanBox" data-jenis="galeri"
                 style="display:none;border-left:4px solid #ffc107;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Foto bawaan website belum bisa diubah / dihapus</h6>
-                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> foto galeri yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Foto bawaan website belum bisa diubah /
+                    dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> foto galeri yang tertanam
+                    langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
                     bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
                     (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
                     ada tidak digandakan.</p>
@@ -655,11 +658,13 @@
             </div>
             <div class="admin-card mb-4 pindah-box" id="galeriPindahBox" data-jenis="galeri"
                 style="display:none;border-left:4px solid #0d6efd;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-cloud-upload"></i> Foto galeri masih disimpan di hosting website</h6>
+                <h6 class="fw-bold mb-1"><i class="bi bi-cloud-upload"></i> Foto galeri masih disimpan di hosting
+                    website</h6>
                 <p class="small text-muted mb-2"><b class="pindah-jumlah"></b> foto masih memakai file di folder
                     <code>assets</code>. Klik tombol di bawah untuk memindahkannya ke Google Drive (otomatis dikecilkan,
                     sehingga website lebih ringan). Setelah selesai, file-file tersebut aman dihapus dari hosting.
-                    Biarkan halaman ini tetap terbuka sampai selesai.</p>
+                    Biarkan halaman ini tetap terbuka sampai selesai.
+                </p>
                 <button type="button" class="btn btn-primary btn-sm pindah-btn"><i class="bi bi-cloud-upload"></i>
                     Pindahkan ke Google Drive</button>
                 <span class="pindah-status small ms-2"></span>
@@ -668,7 +673,8 @@
             <div class="admin-card mb-4">
                 <h5 class="fw-bold mb-1">Tambah Kegiatan / Foto Galeri</h5>
                 <p class="text-muted small mb-3">Satu kegiatan (mis. Paskibra) bisa berisi banyak foto, dan tiap foto
-                    punya caption dan tanggal sendiri. Di website, foto-fotonya bisa digeser ke samping. Foto otomatis dikecilkan
+                    punya caption dan tanggal sendiri. Di website, foto-fotonya bisa digeser ke samping. Foto otomatis
+                    dikecilkan
                     dan disimpan di Google Drive.</p>
                 <form id="formGaleri">
                     <div class="row g-3">
@@ -701,8 +707,10 @@
                         <div class="col-12">
                             <label class="form-label">Foto</label>
                             <input type="file" id="galeriFiles" class="form-control" accept="image/*" multiple>
-                            <div class="form-text">Format JPG, PNG, atau WebP. Maksimal 30 foto sekali unggah. Di bawah tiap foto isi
-                                tanggal foto (wajib; terisi otomatis dari tanggal file, ubah bila perlu) dan caption (boleh
+                            <div class="form-text">Format JPG, PNG, atau WebP. Maksimal 30 foto sekali unggah. Di bawah
+                                tiap foto isi
+                                tanggal foto (wajib; terisi otomatis dari tanggal file, ubah bila perlu) dan caption
+                                (boleh
                                 dikosongkan). Foto pertama jadi sampul kegiatan.</div>
                             <div id="galeriPreview" class="galeri-preview mt-2"></div>
                         </div>
@@ -728,15 +736,18 @@
                                 class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
                     </div>
                 </div>
-                <p class="small text-muted">Klik <b>Ubah</b> untuk mengatur caption, urutan, dan menambah/menghapus foto dalam
+                <p class="small text-muted">Klik <b>Ubah</b> untuk mengatur caption, urutan, dan menambah/menghapus foto
+                    dalam
                     satu kegiatan. Kegiatan yang baru diunggah tampil lebih dulu di halaman Galeri.</p>
                 <div id="galeriGabungBar" class="mb-3 p-2 rounded"
                     style="display:none;flex-wrap:wrap;align-items:center;gap:.5rem;background:rgba(25,135,84,.12);">
                     <span class="small"><b id="galeriGabungJumlah">0</b> kegiatan dipilih</span>
                     <button type="button" class="btn btn-sm btn-success" id="galeriGabungBtn" disabled><i
                             class="bi bi-collection"></i> Gabungkan kegiatan</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="galeriGabungBatal">Batal pilih</button>
-                    <span class="small text-muted">Centang kartu di bawah (minimal 2) untuk menggabungkan fotonya jadi satu kegiatan.</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="galeriGabungBatal">Batal
+                        pilih</button>
+                    <span class="small text-muted">Centang kartu di bawah (minimal 2) untuk menggabungkan fotonya jadi
+                        satu kegiatan.</span>
                 </div>
                 <div id="galeriList" class="galeri-admin-grid text-muted">Memuat data...</div>
             </div>
@@ -760,8 +771,8 @@
                                     maxlength="60"></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="form-label fw-semibold mb-0">Foto, tanggal &amp; caption <span class="badge bg-secondary"
-                                    id="galeriEditJumlah"></span></label>
+                            <label class="form-label fw-semibold mb-0">Foto, tanggal &amp; caption <span
+                                    class="badge bg-secondary" id="galeriEditJumlah"></span></label>
                             <button type="button" class="btn btn-sm btn-outline-success" id="galeriEditTambah"><i
                                     class="bi bi-plus-circle"></i> Tambah foto</button>
                         </div>
@@ -805,8 +816,12 @@
         <div id="tabEkskul" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4 bawaan-box" id="ekskulBawaanBox" data-jenis="ekskul"
                 style="display:none;border-left:4px solid #ffc107;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Daftar ekstrakurikuler bawaan website belum bisa diubah / dihapus</h6>
-                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> program ekstrakurikuler yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan bisa diubah, dihapus, atau diurutkan ulang. Setelah diimpor, halaman Ekstrakurikuler hanya menampilkan isi daftar ini. Aman diklik berulang: data yang sudah ada tidak digandakan.</p>
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Daftar ekstrakurikuler bawaan website
+                    belum bisa diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> program ekstrakurikuler yang
+                    tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan bisa
+                    diubah, dihapus, atau diurutkan ulang. Setelah diimpor, halaman Ekstrakurikuler hanya menampilkan
+                    isi daftar ini. Aman diklik berulang: data yang sudah ada tidak digandakan.</p>
                 <button type="button" class="btn btn-warning btn-sm bawaan-btn"><i class="bi bi-download"></i> Impor
                     <span class="bawaan-jumlah"></span> Bawaan</button>
                 <span class="bawaan-status small ms-2"></span>
@@ -815,7 +830,8 @@
                 <h5 class="fw-bold mb-1" id="ekskulJudulForm">Tambah Ekstrakurikuler</h5>
                 <p class="text-muted small mb-3">Program baru ditambahkan di urutan paling akhir; atur urutannya dengan
                     tombol panah di daftar bawah. Nama program juga dipakai untuk mengelompokkan prestasi di menu
-                    <b>Kelola Prestasi</b>.</p>
+                    <b>Kelola Prestasi</b>.
+                </p>
                 <form id="formEkskul">
                     <input type="hidden" id="ekskulId">
                     <input type="hidden" id="ekskulWarna" value="#198754">
@@ -850,12 +866,20 @@
                         </div>
                         <div class="col-lg-5">
                             <label class="form-label">Pratinjau kartu</label>
-                            <div id="ekskulPratinjau" style="position:relative;background:#fff;color:#212529;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:1.5rem;overflow:hidden;">
-                                <div id="ekskulPratinjauBar" style="position:absolute;inset:0 0 auto 0;height:5px;"></div>
-                                <div id="ekskulPratinjauIkon" style="width:54px;height:54px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem;"></div>
-                                <h5 class="fw-bold mb-2" style="font-size:1.05rem;"><span id="ekskulPratinjauNama">Nama ekstrakurikuler</span>
-                                    <span id="ekskulPratinjauWajib" class="badge bg-success rounded-pill ms-1" style="display:none;font-size:.65rem;">WAJIB</span></h5>
-                                <p class="mb-0 small text-secondary" id="ekskulPratinjauDeskripsi">Deskripsi singkat akan tampil di sini.</p>
+                            <div id="ekskulPratinjau"
+                                style="position:relative;background:#fff;color:#212529;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:1.5rem;overflow:hidden;">
+                                <div id="ekskulPratinjauBar" style="position:absolute;inset:0 0 auto 0;height:5px;">
+                                </div>
+                                <div id="ekskulPratinjauIkon"
+                                    style="width:54px;height:54px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem;">
+                                </div>
+                                <h5 class="fw-bold mb-2" style="font-size:1.05rem;"><span id="ekskulPratinjauNama">Nama
+                                        ekstrakurikuler</span>
+                                    <span id="ekskulPratinjauWajib" class="badge bg-success rounded-pill ms-1"
+                                        style="display:none;font-size:.65rem;">WAJIB</span>
+                                </h5>
+                                <p class="mb-0 small text-secondary" id="ekskulPratinjauDeskripsi">Deskripsi singkat
+                                    akan tampil di sini.</p>
                             </div>
                         </div>
                     </div>
@@ -902,8 +926,11 @@
         <div id="tabPrestasi" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4 bawaan-box" id="prestasiBawaanBox" data-jenis="prestasi"
                 style="display:none;border-left:4px solid #ffc107;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Prestasi bawaan website belum bisa diubah / dihapus</h6>
-                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> prestasi (Beranda dan Ekstrakurikuler) yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Prestasi bawaan website belum bisa
+                    diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> prestasi (Beranda dan
+                    Ekstrakurikuler) yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke
+                    daftar ini dan
                     bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
                     (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
                     ada tidak digandakan.</p>
@@ -917,7 +944,8 @@
                     <b>ekstrakurikuler</b> (Pramuka, Paskibra, Futsal, dst.) dan <b>non-ekstrakurikuler</b> (Akademik,
                     Keagamaan, dst.), masing-masing lengkap dengan fotonya. Pilih <i>Tampil di</i> =
                     "Beranda &amp; Ekstrakurikuler" atau "Ekstrakurikuler saja" agar prestasi muncul di sana (Beranda
-                    menampilkan 6 teratas). Diurutkan dari tahun terbaru.</p>
+                    menampilkan 6 teratas). Diurutkan dari tahun terbaru.
+                </p>
                 <form id="formPrestasi">
                     <input type="hidden" id="prestasiId">
                     <div class="row g-3">
@@ -1007,7 +1035,8 @@
                                 class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
                     </div>
                 </div>
-                <p class="small text-muted">Prestasi bawaan website bisa diubah/dihapus di sini setelah diimpor (lihat kotak
+                <p class="small text-muted">Prestasi bawaan website bisa diubah/dihapus di sini setelah diimpor (lihat
+                    kotak
                     kuning di atas, bila muncul).</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
@@ -1035,8 +1064,10 @@
         <div id="tabGuru" class="admin-tab" style="display:none;">
             <div class="admin-card mb-4 bawaan-box" id="guruBawaanBox" data-jenis="guru"
                 style="display:none;border-left:4px solid #ffc107;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Data guru bawaan website belum bisa diubah / dihapus</h6>
-                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> guru &amp; tenaga kependidikan yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
+                <h6 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-down"></i> Data guru bawaan website belum bisa
+                    diubah / dihapus</h6>
+                <p class="small text-muted mb-2">Ada <b class="bawaan-jumlah-teks"></b> guru &amp; tenaga kependidikan
+                    yang tertanam langsung di file HTML. Klik tombol di bawah agar semuanya masuk ke daftar ini dan
                     bisa diubah atau dihapus. Setelah diimpor, halaman publik hanya menampilkan isi daftar ini
                     (file gambar di folder <code>assets</code> tetap dipakai). Aman diklik berulang: data yang sudah
                     ada tidak digandakan.</p>
@@ -1046,11 +1077,13 @@
             </div>
             <div class="admin-card mb-4 pindah-box" id="guruPindahBox" data-jenis="guru"
                 style="display:none;border-left:4px solid #0d6efd;">
-                <h6 class="fw-bold mb-1"><i class="bi bi-cloud-upload"></i> Foto guru masih disimpan di hosting website</h6>
+                <h6 class="fw-bold mb-1"><i class="bi bi-cloud-upload"></i> Foto guru masih disimpan di hosting website
+                </h6>
                 <p class="small text-muted mb-2"><b class="pindah-jumlah"></b> foto masih memakai file di folder
                     <code>assets</code>. Klik tombol di bawah untuk memindahkannya ke Google Drive (otomatis dikecilkan,
                     sehingga website lebih ringan). Setelah selesai, file-file tersebut aman dihapus dari hosting.
-                    Biarkan halaman ini tetap terbuka sampai selesai.</p>
+                    Biarkan halaman ini tetap terbuka sampai selesai.
+                </p>
                 <button type="button" class="btn btn-primary btn-sm pindah-btn"><i class="bi bi-cloud-upload"></i>
                     Pindahkan ke Google Drive</button>
                 <span class="pindah-status small ms-2"></span>
@@ -1080,7 +1113,8 @@
                         <div class="col-md-6">
                             <label class="form-label">Foto</label>
                             <input type="file" id="guruFoto" class="form-control" accept="image/*">
-                            <div class="form-text" id="guruFotoInfo">Otomatis dikecilkan dan disimpan di Google Drive. Saat
+                            <div class="form-text" id="guruFotoInfo">Otomatis dikecilkan dan disimpan di Google Drive.
+                                Saat
                                 mengubah, kosongkan jika foto tidak diganti.</div>
                         </div>
                         <div class="col-md-3">
@@ -1105,8 +1139,8 @@
                         </div>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                        <button type="submit" class="btn btn-success" id="guruSimpan"><i
-                                class="bi bi-check-circle"></i> Simpan</button>
+                        <button type="submit" class="btn btn-success" id="guruSimpan"><i class="bi bi-check-circle"></i>
+                            Simpan</button>
                         <button type="button" class="btn btn-outline-secondary" id="guruBatal"
                             style="display:none;">Batal ubah</button>
                         <span id="guruStatus" class="small"></span>
@@ -1169,7 +1203,8 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h5 class="fw-bold mb-0">Konten Halaman</h5>
-                        <small class="text-muted">Ubah tulisan, daftar, kartu, dan gambar di setiap halaman website. Isian
+                        <small class="text-muted">Ubah tulisan, daftar, kartu, dan gambar di setiap halaman website.
+                            Isian
                             yang tidak diubah tetap memakai teks asli halaman. Pakai <code>**tebal**</code> dan
                             <code>*miring*</code> bila perlu.</small>
                     </div>
@@ -1610,7 +1645,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/bawaan.js?v=3"></script>
     <script src="js/konten-skema.js?v=2"></script>
-    <script src="js/admin.js?v=202612252"></script>
+    <script src="js/admin.js?v=202612253"></script>
     <script src="js/admin-konten.js?v=1"></script>
     <script src="js/admin-testimoni.js?v=2"></script>
 
