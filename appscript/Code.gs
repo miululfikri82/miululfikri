@@ -211,10 +211,9 @@ Disimpan di sheet "PengaturanWeb" (kolom: key, value).
 - update_web_settings (POST): hanya dari admin panel
 - upload_foto_pengaturan (POST): unggah gambar untuk Konten Halaman (logo, hero, foto, dst)
 
-KEAMANAN (disarankan): di editor Apps Script buka
-Project Settings > Script Properties, tambahkan properti ADMIN_KEY
-dengan isi yang SAMA dengan ADMIN_PASSWORD di js/admin.js.
-Jika ADMIN_KEY diisi, perubahan pengaturan ditolak bila kunci tidak cocok.
+KEAMANAN (WAJIB): di editor Apps Script buka Project Settings > Script
+Properties, tambahkan ADMIN_KEY berisi password admin. Password TIDAK ditulis
+di file website. Tanpa ADMIN_KEY, semua aksi admin ditolak.
 =========================================*/
 
 var WEB_SETTINGS_DEFAULT = {
@@ -462,7 +461,7 @@ function uploadFotoPengaturan(body) {
 
 function adminKeyValid(body) {
   var kunci = PropertiesService.getScriptProperties().getProperty("ADMIN_KEY");
-  if (!kunci) return true; // belum dikonfigurasi: perilaku lama
+  if (!kunci) return false; // ADMIN_KEY wajib diisi di Script Properties
   return String(body.kunci || "") === kunci;
 }
 
@@ -1109,9 +1108,6 @@ function doGet(e) {
   if (action === "list_pengumuman") {
     return jsonOutput(sheetToObjects(sheet("Pengumuman")).reverse());
   }
-  if (action === "list_ppdb") {
-    return jsonOutput(sheetToObjects(sheet("Pendaftaran")).reverse());
-  }
   if (action === "rekap_kuota") {
     var data = sheetToObjects(sheet("Pendaftaran"));
     var terverifikasi = data.filter(function (d) { return d.status === "Terverifikasi"; }).length;
@@ -1122,9 +1118,6 @@ function doGet(e) {
   }
   if (action === "list_persyaratan") {
     return jsonOutput(sheetToObjects(sheet("Persyaratan")).reverse());
-  }
-  if (action === "download_ppdb_pdf") {
-    return downloadPpdbPdf(e.parameter.id);
   }
   if (action === "get_pengaturan") {
     return jsonOutput(getPengaturanLengkap());
@@ -1155,6 +1148,9 @@ function doGet(e) {
 }
 
 /* ================= doPost: untuk menulis/mengubah data ================= */
+// Hanya aksi ini yang boleh dipakai tanpa login admin
+var AKSI_PUBLIK = ["submit_ppdb", "kirim_testimoni"];
+
 function doPost(e) {
   // Dua cara masuk: form submit klasik (e.parameter) ATAU fetch JSON (e.postData.contents)
   var p = e.parameter;
@@ -1170,6 +1166,17 @@ function doPost(e) {
 
   if (!action) {
     return jsonOutput({ result: "error", message: "Aksi tidak ditemukan pada request" });
+  }
+
+  // ---- PENGAMAN: selain formulir publik, semua aksi wajib kunci admin ----
+  if (AKSI_PUBLIK.indexOf(action) === -1) {
+    if (!adminKeyValid(body)) {
+      Utilities.sleep(1500); // memperlambat percobaan menebak password
+      return jsonOutput({ result: "error", code: "AUTH", message: "Kunci admin tidak cocok. Silakan login ulang." });
+    }
+    if (action === "cek_login") return jsonOutput({ result: "success" });
+    if (action === "list_ppdb") return jsonOutput(sheetToObjects(sheet("Pendaftaran")).reverse());
+    if (action === "download_ppdb_pdf") return downloadPpdbPdf(body.id);
   }
 
   if (action === "submit_ppdb") {

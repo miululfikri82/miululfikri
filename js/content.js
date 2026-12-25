@@ -307,6 +307,11 @@ function muatBeritaPublik(containerId, jumlah) {
                 return;
             }
             const idDibuka = new URLSearchParams(location.search).get("id");
+            // Alamat resmi (canonical): tiap berita punya alamat sendiri
+            const kanonik = document.createElement("link");
+            kanonik.rel = "canonical";
+            kanonik.href = location.origin + location.pathname + (idDibuka && semua.some((x) => x.kunci === idDibuka) ? "?id=" + encodeURIComponent(idDibuka) : "");
+            if (!document.querySelector('link[rel="canonical"]')) document.head.appendChild(kanonik);
             const dibuka = idDibuka && semua.find((x) => x.kunci === idDibuka);
             if (idDibuka && dibuka) {
                 tampilkanArtikelBerita(container, dibuka, semua);

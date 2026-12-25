@@ -2,13 +2,28 @@
 ADMIN PANEL - MI ULUL FIKRI
 =========================================*/
 
-// GANTI URL & PASSWORD INI
+// GANTI URL INI. Password TIDAK ditulis di sini (disimpan di Script Properties: ADMIN_KEY)
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjedZtAtzXnoxqAQ7y4KY8gKa5BjH3cfPMa_otQajEE02gKADm0poUIvA3R1Wol86sXw/exec";
-const ADMIN_PASSWORD = "web-miyufi_82";
+// Diisi saat login, hilang ketika tab ditutup
+let ADMIN_PASSWORD = sessionStorage.getItem("admin_kunci") || "";
+if (!ADMIN_PASSWORD) sessionStorage.removeItem("admin_ok");
 
-function cekPassword() {
+async function cekPassword() {
     const input = document.getElementById("adminPassword").value;
-    if (input === ADMIN_PASSWORD) {
+    const pesan = document.getElementById("loginError");
+    if (!input) return;
+    pesan.textContent = "Memeriksa...";
+    let hasil;
+    try {
+        ADMIN_PASSWORD = input;
+        hasil = await postAction({ action: "cek_login" });
+    } catch (err) {
+        pesan.textContent = "Tidak bisa menghubungi server. Coba lagi.";
+        return;
+    }
+    if (hasil && hasil.result === "success") {
+        pesan.textContent = "";
+        sessionStorage.setItem("admin_kunci", input);
         // pakai setProperty(...,"important") karena loginGate punya class
         // Bootstrap "d-flex" yang menerapkan display:flex !important, sehingga
         // style.display biasa tidak cukup kuat untuk menyembunyikannya.
@@ -22,7 +37,8 @@ function cekPassword() {
         muatPersyaratan();
         muatPengaturanUmum();
     } else {
-        document.getElementById("loginError").textContent = "Password salah.";
+        ADMIN_PASSWORD = "";
+        pesan.textContent = "Password salah.";
     }
 }
 
@@ -70,19 +86,32 @@ function postAction(payload) {
     return fetch(GOOGLE_SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-    }).then((res) => res.json());
+        body: JSON.stringify(Object.assign({}, payload, { kunci: ADMIN_PASSWORD })),
+    }).then((res) => res.json()).then((data) => {
+        // password sudah diganti / tidak cocok: kembali ke layar login
+        if (data && data.code === "AUTH" && payload.action !== "cek_login") {
+            sessionStorage.removeItem("admin_ok");
+            sessionStorage.removeItem("admin_kunci");
+            alert(data.message);
+            location.reload();
+        }
+        return data;
+    });
 }
 
 /* ============ PPDB ============ */
 function muatPpdb() {
     const tbody = document.getElementById("ppdbTableBody");
-    fetch(`${GOOGLE_SCRIPT_URL}?action=list_ppdb`)
-        .then((res) => {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.json();
-        })
+    postAction({ action: "list_ppdb" })
         .then((data) => {
+            if (!Array.isArray(data)) throw new Error((data && data.message) || "Respons tidak dikenali");
+            // isian pendaftar berasal dari publik: tampilkan sebagai teks biasa, bukan kode
+            data = data.map((d) => {
+                const aman = {};
+                Object.keys(d).forEach((k) => (aman[k] = String(d[k] == null ? "" : d[k]).replace(/[&<>"'`\\]/g, (h) => "&#" + h.charCodeAt(0) + ";")));
+                if (!/^https:\/\//.test(aman.bukti_bayar_url || "")) aman.bukti_bayar_url = "";
+                return aman;
+            });
             if (!data.length) {
                 tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada pendaftar.</td></tr>';
                 return;
@@ -126,18 +155,8 @@ function unduhPdfPpdb(id, btn) {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Membuat PDF...';
 
-    fetch(`${GOOGLE_SCRIPT_URL}?action=download_ppdb_pdf&id=${encodeURIComponent(id)}`)
-        .then((res) => {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.text();
-        })
-        .then((text) => {
-            let data;
-            try {
-                data = JSON.parse(text);
-            } catch (e) {
-                throw new Error("Respons server bukan JSON (kemungkinan izin DocumentApp/Drive belum di-otorisasi, atau ada error di skrip). Detail: " + text.slice(0, 200));
-            }
+    postAction({ action: "download_ppdb_pdf", id: id })
+        .then((data) => {
             if (!data || data.result !== "success") {
                 alert("Gagal membuat PDF: " + ((data && data.message) || "Terjadi kesalahan, coba lagi."));
                 return;
