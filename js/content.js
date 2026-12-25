@@ -485,11 +485,13 @@ let galeriAlbumNo = 0;
 // Satu kegiatan = satu kartu berisi slider foto yang bisa digeser; tiap foto punya caption dan tanggal sendiri.
 function renderGaleriItem(d) {
     const fotos = daftarFotoKegiatan(d);
-    if (!fotos.length) return "";
+    const links = daftarLinkKegiatan(d);
+    const total = fotos.length + links.length;
+    if (!total) return "";
     const judul = escapeHtml(d.judul || "Kegiatan Madrasah");
     const sub = escapeHtml(d.kategori || "");
     const id = "galAlbum" + (++galeriAlbumNo);
-    const banyak = fotos.length > 1;
+    const banyak = total > 1;
     const slides = fotos.map((f, i) => {
         const thumb = escapeHtml(ubahLinkGambar(f.url, 900));
         const penuh = escapeHtml(ubahLinkGambar(f.url, 1800));
@@ -501,22 +503,22 @@ function renderGaleriItem(d) {
                         onerror="this.onerror=null;this.closest('.galeri-slide').classList.add('galeri-rusak');">
                     ${cap || tgl ? `<div class="galeri-caption">${tgl ? `<span class="galeri-tgl"><i class="bi bi-calendar3"></i> ${tgl}</span>` : ""}${cap ? `<div>${cap}</div>` : ""}</div>` : ""}
                 </div>`;
-    }).join("");
+    }).join("") + links.map((l, i) => slideLink(l, !fotos.length && i === 0, judul)).join("");
     return `
         <div class="col-lg-4 col-md-6 galeri-dinamis">
             <div class="galeri-album">
-                <div id="${id}" class="carousel slide galeri-carousel" data-bs-interval="false" data-bs-ride="false" data-bs-touch="true" data-total="${fotos.length}">
+                <div id="${id}" class="carousel slide galeri-carousel" data-bs-interval="false" data-bs-ride="false" data-bs-touch="true" data-total="${total}">
                     <div class="carousel-inner">${slides}
                     </div>
                     ${banyak ? `
                     <button class="carousel-control-prev" type="button" data-bs-target="#${id}" data-bs-slide="prev" aria-label="Foto sebelumnya"><span class="galeri-nav"><i class="bi bi-chevron-left"></i></span></button>
                     <button class="carousel-control-next" type="button" data-bs-target="#${id}" data-bs-slide="next" aria-label="Foto berikutnya"><span class="galeri-nav"><i class="bi bi-chevron-right"></i></span></button>
-                    <span class="galeri-count"><i class="bi bi-images"></i> <b class="galeri-no">1</b>/${fotos.length}</span>` : ""}
+                    <span class="galeri-count"><i class="bi bi-images"></i> <b class="galeri-no">1</b>/${total}</span>` : ""}
                 </div>
                 <div class="galeri-info">
                     ${sub ? `<small>${sub}</small>` : ""}
                     <h5>${judul}</h5>
-                    ${banyak ? `<div class="galeri-dots" aria-hidden="true">${fotos.map((_, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div>` : ""}
+                    ${banyak ? `<div class="galeri-dots" aria-hidden="true">${[...fotos, ...links].map((_, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div>` : ""}
                 </div>
             </div>
         </div>
@@ -536,6 +538,8 @@ function aktifkanSliderGaleri(row) {
         const no = el.querySelector(".galeri-no");
         const dots = el.closest(".galeri-album").querySelectorAll(".galeri-dots i");
         el.addEventListener("slid.bs.carousel", (e) => {
+            // hentikan video pada slide yang ditinggalkan
+            el.querySelectorAll(".carousel-item:not(.active) .galeri-link.diputar").forEach(tutupLink);
             if (no) no.textContent = e.to + 1;
             dots.forEach((t, i) => t.classList.toggle("on", i === e.to));
         });
@@ -581,7 +585,7 @@ function muatGaleriPublik(rowId, opsi) {
 
     return ambilDaftarKonten("list_galeri")
         .then(({ diimpor, data }) => {
-            const valid = data.filter((d) => d.foto_url || d.foto_list);
+            const valid = data.filter((d) => daftarFotoKegiatan(d).length || daftarLinkKegiatan(d).length);
             const items = opsi.maks ? valid.slice(0, opsi.maks) : valid;
             const html = items.map((d) => renderGaleriItem(d)).join("");
             if (diimpor || row.querySelector("[data-memuat]")) {
@@ -929,12 +933,18 @@ Dikelompokkan: Ekstrakurikuler (per ekskul) dan Non-Ekstrakurikuler (per bidang)
 =========================================*/
 // Dipakai hanya bila prestasi bawaan belum diimpor ke Google Sheet
 const PK_CADANGAN = [
-    { jenis: "ekskul", kategori: "Paskibra", tahun: "2025", peringkat: "Juara Harapan 2", ikon: "trophy-fill",
-      judul: "LKBB (Lomba Ketangkasan Baris Berbaris)", deskripsi: "Tingkat SD/sederajat se-Pulau Jawa (open)." },
-    { jenis: "ekskul", kategori: "Pramuka", tahun: "", peringkat: "Juara", ikon: "trophy-fill",
-      judul: "Berbagai lomba Pramuka", deskripsi: "Menjuarai berbagai lomba Pramuka tingkat se-Kecamatan Tajurhalang dan se-Jabodetabek." },
-    { jenis: "ekskul", kategori: "Futsal", tahun: "2025", peringkat: "Juara 2", ikon: "trophy-fill",
-      judul: "Turnamen Futsal (Posmadib)", deskripsi: "" },
+    {
+        jenis: "ekskul", kategori: "Paskibra", tahun: "2025", peringkat: "Juara Harapan 2", ikon: "trophy-fill",
+        judul: "LKBB (Lomba Ketangkasan Baris Berbaris)", deskripsi: "Tingkat SD/sederajat se-Pulau Jawa (open)."
+    },
+    {
+        jenis: "ekskul", kategori: "Pramuka", tahun: "", peringkat: "Juara", ikon: "trophy-fill",
+        judul: "Berbagai lomba Pramuka", deskripsi: "Menjuarai berbagai lomba Pramuka tingkat se-Kecamatan Tajurhalang dan se-Jabodetabek."
+    },
+    {
+        jenis: "ekskul", kategori: "Futsal", tahun: "2025", peringkat: "Juara 2", ikon: "trophy-fill",
+        judul: "Turnamen Futsal (Posmadib)", deskripsi: ""
+    },
 ];
 
 // Data lama belum punya kolom "jenis": ada kategori = ekskul
@@ -1196,3 +1206,64 @@ function muatEkskulPublik(containerId) {
         })
         .catch(() => { /* gagal memuat: kartu bawaan HTML tetap tampil */ });
 }
+
+/* ================= Link media sosial di Galeri ================= */
+function daftarLinkKegiatan(d) {
+    try {
+        return JSON.parse(d.link_list || "[]").map(infoLink).filter(Boolean);
+    } catch (e) { return []; }
+}
+
+function infoLink(l) {
+    let u;
+    try { u = new URL(l.url); } catch (e) { return null; }
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.replace(/^(www|m|web)\./, "");
+    const dasar = { url: u.href, caption: l.caption || "", sampul: l.sampul ? ubahLinkGambar(l.sampul, 900) : "" };
+    if (host === "youtube.com" || host === "youtu.be") {
+        const m = host === "youtu.be" ? u.pathname.match(/^\/([\w-]{11})/) : (u.searchParams.get("v") ? [0, u.searchParams.get("v")] : u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/));
+        if (!m || !/^[\w-]{11}$/.test(m[1])) return null;
+        return { ...dasar, nama: "YouTube", ikon: "youtube", sampul: dasar.sampul || `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, embed: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0` };
+    }
+    if (host === "instagram.com") {
+        const m = u.pathname.match(/\/(p|reel|tv)\/([\w-]+)/);
+        return { ...dasar, nama: "Instagram", ikon: "instagram", embed: m ? `https://www.instagram.com/${m[1]}/${m[2]}/embed` : "" };
+    }
+    if (host === "facebook.com" || host === "fb.watch") {
+        const jenis = /fb\.watch|\/(videos|watch|reel)\b|\/share\/[vr]\//.test(u.href) ? "video" : "post";
+        return { ...dasar, nama: "Facebook", ikon: "facebook", embed: `https://www.facebook.com/plugins/${jenis}.php?href=${encodeURIComponent(u.href)}&show_text=false&width=500` };
+    }
+    return null;
+}
+
+function slideLink(l, aktif, judul) {
+    return `<div class="carousel-item${aktif ? " active" : ""}">
+        <div class="galeri-link galeri-link-${l.ikon}" data-embed="${escapeHtml(l.embed)}" data-url="${escapeHtml(l.url)}">
+            ${l.sampul ? `<img src="${escapeHtml(l.sampul)}" alt="${escapeHtml(l.caption) || judul}" loading="lazy" onerror="this.remove()">` : ""}
+            <i class="bi bi-${l.ikon} galeri-link-logo" aria-hidden="true"></i>
+            <button type="button" class="galeri-putar" aria-label="Buka ${l.nama}"><i class="bi bi-play-fill"></i></button>
+            <a class="galeri-link-buka" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">Buka di ${l.nama}</a>
+            ${l.caption ? `<div class="galeri-link-cap">${escapeHtml(l.caption)}</div>` : ""}
+        </div>
+    </div>`;
+}
+
+function tutupLink(el) {
+    const f = el.querySelector("iframe");
+    if (f) f.remove();
+    el.classList.remove("diputar");
+}
+
+document.addEventListener("click", (e) => {
+    const tombol = e.target.closest(".galeri-putar");
+    if (!tombol) return;
+    const el = tombol.closest(".galeri-link");
+    if (!el.dataset.embed) { window.open(el.dataset.url, "_blank", "noopener"); return; }
+    const f = document.createElement("iframe");
+    f.src = el.dataset.embed;
+    f.title = "Konten media sosial";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    el.appendChild(f);
+    el.classList.add("diputar");
+});

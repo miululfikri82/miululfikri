@@ -1420,8 +1420,29 @@ async function galeriUnggah(form) {
     const btn = document.getElementById("galeriUploadBtn");
     const wrap = document.getElementById("galeriProgressWrap");
     const bar = document.getElementById("galeriProgress");
+    const kotakLink = document.getElementById("galeriLinkBaru");
+    const links = (kotakLink ? kotakLink.value : "").split(/\s+/).filter(Boolean).map((url) => ({ url }));
+    if (links.some((l) => !linkSah(l.url))) {
+        status.innerHTML = '<span class="text-danger">Ada link yang bukan dari YouTube, Instagram, atau Facebook.</span>';
+        return;
+    }
     if (!galeriAntrian.length) {
-        status.innerHTML = '<span class="text-danger">Pilih minimal satu foto.</span>';
+        if (!links.length) {
+            status.innerHTML = '<span class="text-danger">Pilih foto atau isi link.</span>';
+            return;
+        }
+        const isi = new FormData(form);
+        btn.disabled = true;
+        try {
+            await linkKirim({ id: document.getElementById("galeriTarget").value, judul: isi.get("judul"), kategori: isi.get("kategori"), links });
+            kotakLink.value = "";
+            form.querySelector('[name="judul"]').value = "";
+            status.innerHTML = '<span class="text-success">Link berhasil disimpan.</span>';
+            muatGaleri();
+        } catch (err) {
+            status.innerHTML = `<span class="text-danger">${galeriEsc(err.message)}</span>`;
+        }
+        btn.disabled = false;
         return;
     }
     if (galeriAntrian.some((it) => !it.tanggal)) {
@@ -1478,6 +1499,14 @@ async function galeriUnggah(form) {
     if (!gagal.length) {
         status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill"></i> ${berhasil} foto berhasil disimpan.</span>`;
         galeriBersihkanAntrian();
+        if (links.length) {
+            try {
+                await linkKirim({ id: albumId, links });
+                kotakLink.value = "";
+            } catch (err) {
+                status.innerHTML = `<span class="text-danger">Foto tersimpan, link gagal: ${galeriEsc(err.message)}</span>`;
+            }
+        }
         document.getElementById("galeriFiles").value = "";
         form.querySelector('[name="judul"]').value = "";
     } else {
@@ -1528,7 +1557,7 @@ function galeriRenderList() {
     }
     list.innerHTML = tampil.map((d) => `
         <div class="ga-card${galeriDipilih.has(String(d.id)) ? " dipilih" : ""}">
-            <img src="${galeriEsc(galeriUrlGambar(d.foto_url, 400))}" alt="${galeriEsc(d.judul)}" loading="lazy" onerror="this.style.opacity=.3">
+            <img src="${galeriEsc(galeriUrlGambar(d.foto_url || (linkDari(d).find((l) => l.sampul) || {}).sampul || "assets/img/logo.png", 400))}" alt="${galeriEsc(d.judul)}" loading="lazy" onerror="this.style.opacity=.3">
             <input type="checkbox" class="ga-pilih" data-ga-pilih="${galeriEsc(d.id)}" aria-label="Pilih untuk digabung"${galeriDipilih.has(String(d.id)) ? " checked" : ""}>
             <span class="ga-badge"><i class="bi bi-images"></i> ${galeriFotoDari(d).length}</span>
             <div class="ga-body">
@@ -1537,6 +1566,7 @@ function galeriRenderList() {
                 <div class="d-flex gap-1 mt-2">${tombolUrutan("galeri", d.id)}</div>
                 <div class="d-flex gap-1 mt-2">
                     <button class="btn btn-sm btn-outline-success flex-grow-1" data-ga-edit="${galeriEsc(d.id)}"><i class="bi bi-pencil"></i> Ubah</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="linkBuka('${galeriEsc(d.id)}')" aria-label="Link media sosial"><i class="bi bi-link-45deg"></i> ${linkDari(d).length}</button>
                     <button class="btn btn-sm btn-outline-danger" data-ga-hapus="${galeriEsc(d.id)}" aria-label="Hapus kegiatan"><i class="bi bi-trash"></i></button>
                 </div>
             </div>
@@ -2427,3 +2457,69 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .catch(() => { }); // Apps Script lama: susunan tetap bawaan
 });
+
+/* ================= Link media sosial di Galeri ================= */
+const linkSah = (u) => /^https:\/\/((www|m|web)\.)?(youtube\.com|youtu\.be|instagram\.com|facebook\.com|fb\.watch)\//i.test(u);
+function linkDari(d) {
+    try { return JSON.parse(d.link_list || "[]"); } catch (e) { return []; }
+}
+async function linkKirim(isi) {
+    const res = await postAction({ action: "simpan_link_galeri", kunci: ADMIN_PASSWORD, ...isi });
+    if (!res || res.result !== "success") throw new Error((res && res.message) || "Gagal menyimpan link. Pastikan Apps Script sudah di-deploy ulang.");
+}
+
+function linkBaris(l = {}) {
+    const baris = document.createElement("div");
+    baris.className = "border rounded p-2 mb-2";
+    baris.dataset.sampul = l.sampul || "";
+    baris.innerHTML = `<input type="url" class="form-control form-control-sm mb-2" data-url placeholder="https://..." value="${galeriEsc(l.url || "")}">
+        <input type="text" class="form-control form-control-sm mb-2" data-cap maxlength="200" placeholder="Keterangan (opsional)" value="${galeriEsc(l.caption || "")}">
+        <div class="small mb-1">Gambar sampul (opsional)${l.sampul ? " &ndash; sudah ada, pilih file untuk mengganti" : ""}</div>
+        <div class="d-flex gap-2"><input type="file" class="form-control form-control-sm" accept="image/*">
+        <button type="button" class="btn btn-sm btn-outline-danger">Hapus</button></div>`;
+    baris.querySelector("button").addEventListener("click", () => baris.remove());
+    document.getElementById("linkDaftar").appendChild(baris);
+}
+
+function linkBuka(id) {
+    const d = galeriData.find((x) => String(x.id) === id);
+    if (!d) return;
+    let el = document.getElementById("linkModal");
+    if (!el) {
+        document.body.insertAdjacentHTML("beforeend", `<div class="modal fade" id="linkModal" tabindex="-1"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Link media sosial</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+            <div class="modal-body"><div id="linkDaftar"></div><button type="button" class="btn btn-sm btn-outline-primary" id="linkTambah">+ Tambah link</button><div id="linkStatus" class="small text-danger mt-2"></div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-success" id="linkSimpan">Simpan</button></div></div></div></div>`);
+        el = document.getElementById("linkModal");
+        document.getElementById("linkTambah").addEventListener("click", () => linkBaris());
+    }
+    const modal = bootstrap.Modal.getOrCreateInstance(el);
+    const status = document.getElementById("linkStatus");
+    status.textContent = "";
+    document.getElementById("linkDaftar").innerHTML = "";
+    linkDari(d).forEach(linkBaris);
+    document.getElementById("linkSimpan").onclick = async function () {
+        this.disabled = true;
+        try {
+            const links = [];
+            for (const b of document.getElementById("linkDaftar").children) {
+                const url = b.querySelector("[data-url]").value.trim();
+                if (!url) continue;
+                const l = { url, caption: b.querySelector("[data-cap]").value.trim(), sampul: b.dataset.sampul };
+                const file = b.querySelector('[type="file"]').files[0];
+                if (file) {
+                    const k = await galeriKecilkan(file);
+                    Object.assign(l, { sampul_base64: k.base64, sampul_mime: k.mime, sampul_nama: k.nama });
+                }
+                links.push(l);
+            }
+            await linkKirim({ id: d.id, links, ganti: true });
+            modal.hide();
+            muatGaleri();
+        } catch (err) {
+            status.textContent = err.message;
+        }
+        this.disabled = false;
+    };
+    modal.show();
+}
