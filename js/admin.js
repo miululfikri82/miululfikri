@@ -30,6 +30,7 @@ async function cekPassword() {
         document.getElementById("loginGate").style.setProperty("display", "none", "important");
         document.getElementById("adminContent").style.display = "block";
         sessionStorage.setItem("admin_ok", "1");
+        if (window.muatTestimoni) window.muatTestimoni();
         muatPpdb();
         muatBerita();
         muatPengumuman();
@@ -89,7 +90,7 @@ function postAction(payload) {
         body: JSON.stringify(Object.assign({}, payload, { kunci: ADMIN_PASSWORD })),
     }).then((res) => res.json()).then((data) => {
         // password sudah diganti / tidak cocok: kembali ke layar login
-        if (data && data.code === "AUTH" && payload.action !== "cek_login") {
+        if (data && data.code === "AUTH" && payload.action !== "cek_login" && sessionStorage.getItem("admin_ok") === "1") {
             sessionStorage.removeItem("admin_ok");
             sessionStorage.removeItem("admin_kunci");
             alert(data.message);

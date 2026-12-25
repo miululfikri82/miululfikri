@@ -135,7 +135,8 @@ Status: Menunggu | Disetujui | Ditolak. Hanya yang Disetujui tampil di Beranda.
         el("tsMuat")?.addEventListener("click", () => { editId = null; muat(); });
         el("tabTestimoni")?.addEventListener("click", klik);
         document.querySelector('#adminTabs [data-tab="tabTestimoni"]')?.addEventListener("click", () => { if (!dimuat) muat(); });
-        // Muat diam-diam agar lencana jumlah testimoni menunggu langsung terlihat.
-        muat();
+        // Muat diam-diam untuk lencana jumlah menunggu, HANYA kalau sudah login.
+        window.muatTestimoni = muat;
+        if (sessionStorage.getItem("admin_ok") === "1") muat();
     });
 })();
