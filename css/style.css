@@ -443,6 +443,13 @@ small {
 
     height: 100%;
 
+    /* kartu selalu setinggi slide terpanjang, profil rata di bawah */
+    display: flex;
+
+    flex-direction: column;
+
+    width: 100%;
+
 }
 
 .testimonial-card:hover {
@@ -481,7 +488,127 @@ small {
 
     line-height: 1.8;
 
-    min-height: 120px;
+    /* testimoni panjang dipotong 5 baris; selengkapnya dibuka lewat tombol "Baca selengkapnya" */
+    display: -webkit-box;
+
+    -webkit-line-clamp: 5;
+
+    line-clamp: 5;
+
+    -webkit-box-orient: vertical;
+
+    overflow: hidden;
+
+    min-height: 9em;
+
+    margin-bottom: 8px;
+
+}
+
+.testimonialSwiper .swiper-wrapper {
+
+    align-items: stretch;
+
+}
+
+.testimonialSwiper .swiper-slide {
+
+    height: auto;
+
+    display: flex;
+
+}
+
+.testi-lanjut {
+
+    align-self: flex-start;
+
+    background: none;
+
+    border: 0;
+
+    padding: 0;
+
+    margin-bottom: 4px;
+
+    color: var(--primary);
+
+    font-weight: 600;
+
+    font-size: 14px;
+
+    cursor: pointer;
+
+}
+
+.testi-lanjut:hover,
+.testi-lanjut:focus-visible {
+
+    text-decoration: underline;
+
+}
+
+.testi-jeda {
+
+    position: absolute;
+
+    right: 6px;
+
+    bottom: 12px;
+
+    z-index: 5;
+
+    width: 38px;
+
+    height: 38px;
+
+    border-radius: 50%;
+
+    border: 0;
+
+    background: var(--primary);
+
+    color: #fff;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+
+}
+
+.testi-baca-isi {
+
+    white-space: pre-line;
+
+    line-height: 1.8;
+
+    margin: 0;
+
+}
+
+/* Jendela (modal) mengikuti mode gelap */
+.modal-content {
+
+    background: var(--card);
+
+    color: var(--text);
+
+}
+
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+
+    border-color: rgba(255, 255, 255, .12);
+
+}
+
+body.dark-mode .btn-close {
+
+    filter: invert(1) grayscale(100%) brightness(200%);
 
 }
 
@@ -491,7 +618,9 @@ small {
 
     align-items: center;
 
-    margin-top: 25px;
+    margin-top: auto;
+
+    padding-top: 25px;
 
 }
 

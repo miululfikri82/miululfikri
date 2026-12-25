@@ -25,7 +25,7 @@
     <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="css/style.css?v=6">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 
 </head>
@@ -918,6 +918,10 @@
                 <!-- Pagination -->
                 <div class="swiper-pagination mt-4"></div>
 
+                <!-- Jeda / putar gulir otomatis -->
+                <button type="button" class="testi-jeda" id="testiJeda" aria-label="Jeda gulir otomatis"
+                    title="Jeda gulir otomatis"><i class="bi bi-pause-fill"></i></button>
+
             </div>
 
             <!-- Ajakan menulis testimoni (tampil setelah disetujui admin) -->
@@ -1173,6 +1177,24 @@
     <!-- BACK TO TOP -->
     <!-- ===================== -->
 
+    <!-- Jendela baca testimoni panjang -->
+    <div class="modal fade" id="modalBacaTestimoni" tabindex="-1" aria-labelledby="bacaTestiNama" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="bacaTestiNama"></h5>
+                        <small class="text-muted" id="bacaTestiPeran"></small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="testi-baca-isi" id="bacaTestiIsi"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===================== -->
     <!-- FORM TESTIMONI PUBLIK -->
     <!-- ===================== -->
@@ -1250,7 +1272,7 @@
 
     <!-- JS -->
     <script src="js/settings.js?v=4"></script>
-    <script src="js/main.js?v=2"></script>
+    <script src="js/main.js?v=3"></script>
     <script src="js/content.js?v=7"></script>
     <script src="js/testimoni.js?v=1"></script>
     <script>
