@@ -1,6 +1,6 @@
 /*=========================================
 BACKEND WEBSITE MI ULUL FIKRI
-Menangani: Pendaftaran PPDB, Berita, Pengumuman, Galeri, Ekstrakurikuler, Prestasi, Guru
+Menangani: Pendaftaran PPDB, Berita, Pengumuman, Galeri, Ekstrakurikuler, Prestasi, Guru, Testimoni
 Semua data disimpan di 3 sheet: "Pendaftaran", "Berita", "Pengumuman"
 =========================================*/
 
@@ -316,6 +316,7 @@ var WEB_SETTINGS_DEFAULT = {
   tampil_prestasi: "",
   tampil_testimoni: "",
   tampil_lokasi: "",
+  tampil_testimoni_form: "",
   profil_label: "",
   profil_judul: "",
   sekapur_judul: "",
@@ -1146,6 +1147,9 @@ function doGet(e) {
   if (action === "get_web_settings") {
     return jsonOutput(getWebSettings());
   }
+  if (action === "list_testimoni") {
+    return listTestimoniPublik();
+  }
 
   return ContentService.createTextOutput("Script aktif. Gunakan parameter ?action=").setMimeType(ContentService.MimeType.TEXT);
 }
@@ -1275,6 +1279,21 @@ function doPost(e) {
     }
     return jsonOutput({ result: "success", data: setWebSettings(body) });
   }
+  if (action === "kirim_testimoni") {
+    return kirimTestimoni(data);
+  }
+  if (action === "list_testimoni_admin") {
+    return listTestimoniAdmin(body);
+  }
+  if (action === "set_status_testimoni") {
+    return setStatusTestimoni(body);
+  }
+  if (action === "update_testimoni") {
+    return updateTestimoni(body);
+  }
+  if (action === "delete_testimoni") {
+    return deleteTestimoni(body);
+  }
   if (action === "upload_foto_pengaturan") {
     if (!adminKeyValid(body)) {
       return jsonOutput({ result: "error", message: "Kunci admin tidak cocok. Periksa ADMIN_KEY di Script Properties." });
@@ -1283,6 +1302,132 @@ function doPost(e) {
   }
 
   return jsonOutput({ result: "error", message: "Aksi tidak dikenali" });
+}
+
+/* ============ TESTIMONI DARI PUBLIK (perlu disetujui admin) ============
+Sheet "Testimoni": id, tanggal, nama, peran, isi, kontak, status
+status = Menunggu | Disetujui | Ditolak. Hanya yang Disetujui tampil di Beranda.
+"kontak" (opsional) hanya bisa dibaca admin, tidak pernah dikirim ke halaman publik. */
+var TESTIMONI_HEADERS = ["id", "tanggal", "nama", "peran", "isi", "kontak", "status"];
+var TESTIMONI_STATUS = ["Menunggu", "Disetujui", "Ditolak"];
+var TESTIMONI_MIN_ISI = 20;
+var TESTIMONI_MAKS_ISI = 400;
+var TESTIMONI_MAKS_ANTREAN = 100;   // batas testimoni berstatus Menunggu
+var TESTIMONI_MAKS_PER_10MENIT = 10; // batas kiriman dari seluruh pengunjung dalam 10 menit
+var TESTIMONI_MAKS_TAMPIL = 30;
+
+function bersihTeksPendek(v, maks) {
+  return String(v === undefined || v === null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().substring(0, maks);
+}
+
+function bersihTeksIsi(v, maks) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/\r/g, "")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .substring(0, maks);
+}
+
+function adaTautan(s) {
+  return /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|id|co|xyz|top|info|site|online)\b)/i.test(s);
+}
+
+// Dipanggil dari form publik di Beranda. Tidak memakai kunci admin; dilindungi honeypot, batas kiriman, dan validasi.
+function kirimTestimoni(p) {
+  if (String(p.website || "") !== "") { // kolom jebakan terisi = bot; pura-pura berhasil
+    return jsonOutput({ result: "success", message: "Terima kasih." });
+  }
+  var nama = bersihTeksPendek(p.nama, 60);
+  var peran = bersihTeksPendek(p.peran, 60) || "Orang Tua Siswa";
+  var kontak = bersihTeksPendek(p.kontak, 80);
+  var isi = bersihTeksIsi(p.isi, TESTIMONI_MAKS_ISI);
+
+  if (nama.length < 2) return jsonOutput({ result: "error", message: "Nama minimal 2 huruf." });
+  if (isi.length < TESTIMONI_MIN_ISI) return jsonOutput({ result: "error", message: "Testimoni minimal " + TESTIMONI_MIN_ISI + " karakter." });
+  if (adaTautan(nama + " " + peran + " " + isi)) return jsonOutput({ result: "error", message: "Testimoni tidak boleh berisi tautan atau alamat website." });
+  var mulai = Number(p.t) || 0;
+  if (mulai && Date.now() - mulai < 3000) return jsonOutput({ result: "error", message: "Mohon periksa kembali isian Anda, lalu kirim lagi." });
+
+  var cache = CacheService.getScriptCache();
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, isi.toLowerCase().replace(/\s+/g, ""));
+  var kunciIsi = "testi_" + Utilities.base64EncodeWebSafe(digest);
+  if (cache.get(kunciIsi)) return jsonOutput({ result: "error", message: "Testimoni yang sama sudah pernah dikirim." });
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var jumlah = Number(cache.get("testi_rate") || 0);
+    if (jumlah >= TESTIMONI_MAKS_PER_10MENIT) {
+      return jsonOutput({ result: "error", message: "Terlalu banyak kiriman saat ini. Silakan coba lagi beberapa menit lagi." });
+    }
+    var sh = sheet("Testimoni");
+    var headers = ensureColumns(sh, TESTIMONI_HEADERS);
+    var menunggu = sheetToObjects(sh).filter(function (o) { return o.status === "Menunggu"; }).length;
+    if (menunggu >= TESTIMONI_MAKS_ANTREAN) {
+      return jsonOutput({ result: "error", message: "Antrean testimoni sedang penuh. Silakan coba lagi nanti." });
+    }
+    var nilai = { id: Utilities.getUuid(), tanggal: new Date(), nama: nama, peran: peran, isi: isi, kontak: kontak, status: "Menunggu" };
+    sh.appendRow(headers.map(function (h) { return nilai[h] === undefined ? "" : nilai[h]; }));
+    cache.put("testi_rate", String(jumlah + 1), 600);
+    cache.put(kunciIsi, "1", 86400);
+  } finally {
+    lock.releaseLock();
+  }
+  return jsonOutput({ result: "success", message: "Terima kasih! Testimoni Anda akan tampil setelah disetujui admin." });
+}
+
+// Publik: hanya yang disetujui, dan hanya kolom yang aman ditampilkan.
+function listTestimoniPublik() {
+  var sh = sheet("Testimoni");
+  ensureColumns(sh, TESTIMONI_HEADERS);
+  var data = sheetToObjects(sh)
+    .filter(function (o) { return o.status === "Disetujui"; })
+    .reverse()
+    .slice(0, TESTIMONI_MAKS_TAMPIL)
+    .map(function (o) { return { id: o.id, nama: o.nama, peran: o.peran, isi: o.isi }; });
+  return jsonOutput(data);
+}
+
+function listTestimoniAdmin(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var sh = sheet("Testimoni");
+  ensureColumns(sh, TESTIMONI_HEADERS);
+  return jsonOutput({ result: "success", data: sheetToObjects(sh).reverse() });
+}
+
+function setStatusTestimoni(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var status = String(body.status || "");
+  if (TESTIMONI_STATUS.indexOf(status) === -1) return jsonOutput({ result: "error", message: "Status tidak valid." });
+  var sh = sheet("Testimoni");
+  var headers = ensureColumns(sh, TESTIMONI_HEADERS);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Testimoni tidak ditemukan." });
+  setCellByHeader(sh, row, headers, "status", status);
+  return jsonOutput({ result: "success" });
+}
+
+function updateTestimoni(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  var nama = bersihTeksPendek(body.nama, 60);
+  var peran = bersihTeksPendek(body.peran, 60);
+  var isi = bersihTeksIsi(body.isi, TESTIMONI_MAKS_ISI);
+  if (!nama || !isi) return jsonOutput({ result: "error", message: "Nama dan isi testimoni wajib diisi." });
+  var sh = sheet("Testimoni");
+  var headers = ensureColumns(sh, TESTIMONI_HEADERS);
+  var row = findRowById(sh, body.id);
+  if (row === -1) return jsonOutput({ result: "error", message: "Testimoni tidak ditemukan." });
+  setCellByHeader(sh, row, headers, "nama", nama);
+  setCellByHeader(sh, row, headers, "peran", peran);
+  setCellByHeader(sh, row, headers, "isi", isi);
+  return jsonOutput({ result: "success" });
+}
+
+function deleteTestimoni(body) {
+  if (!adminKeyValid(body)) return jsonOutput({ result: "error", message: "Kunci admin tidak cocok." });
+  return deleteRow("Testimoni", body.id);
 }
 
 function submitPpdb(p) {

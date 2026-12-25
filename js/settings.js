@@ -396,7 +396,8 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
     function terapkanKartu(wadah, items, peta, pakaiWarna) {
         var sw = wadah.closest(".swiper");
         if (sw && sw.swiper) sw.swiper.destroy(true, true);
-        var ada_ = Array.prototype.filter.call(wadah.children, function (c) { return !/swiper-slide-duplicate/.test(c.className); });
+        // Slide testimoni kiriman publik (class testi-publik, js/testimoni.js) tidak ikut diganti oleh pengaturan admin.
+        var ada_ = Array.prototype.filter.call(wadah.children, function (c) { return !/swiper-slide-duplicate|testi-publik/.test(c.className); });
         Array.prototype.filter.call(wadah.children, function (c) { return /swiper-slide-duplicate/.test(c.className); }).forEach(function (c) { c.remove(); });
         if (!ada_.length || !items.length) return;
         var asli = ada_.length;
@@ -405,7 +406,9 @@ Jika server tidak bisa dihubungi, tampilan bawaan di HTML tetap dipakai.
             var kartu = ada_[i];
             if (!kartu) {
                 kartu = contoh.cloneNode(true);
-                wadah.appendChild(kartu);
+                var publik = wadah.querySelector(".testi-publik");
+                if (publik && publik.parentNode === wadah) wadah.insertBefore(kartu, publik);
+                else wadah.appendChild(kartu);
                 ada_.push(kartu);
                 if (pakaiWarna) warnai(kartu, i);
             }

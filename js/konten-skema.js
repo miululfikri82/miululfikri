@@ -287,7 +287,7 @@ const KONTEN_SKEMA = [
   "id": "beranda_tampil",
   "judul": "Beranda: Tampilkan / Sembunyikan Bagian",
   "ikon": "bi-eye",
-  "ket": "Matikan bagian yang belum ingin ditampilkan.",
+  "ket": "Matikan bagian yang belum ingin ditampilkan. Testimoni kiriman publik dimoderasi di tab Kelola Testimoni.",
   "fields": [
    {
     "k": "tampil_fitur",
@@ -332,6 +332,11 @@ const KONTEN_SKEMA = [
    {
     "k": "tampil_lokasi",
     "label": "Lokasi & kontak",
+    "tipe": "onoff"
+   },
+   {
+    "k": "tampil_testimoni_form",
+    "label": "Tombol \"Tulis Testimoni Anda\" (form kiriman publik)",
     "tipe": "onoff"
    }
   ]
@@ -1129,5 +1134,6 @@ const KONTEN_DEFAULT = {
  "ppdb_judul": "Formulir Pendaftaran Peserta Didik Baru",
  "ppdb_deskripsi": "Isi data dengan benar dan lengkap. Setelah submit, kamu akan diarahkan ke WhatsApp admin untuk konfirmasi lebih lanjut.",
  "ppdb_rekening": "[{\"bank\": \"BANK BNI\", \"nomor\": \"0227-1162-03\", \"nama\": \"YUPI DESFINA\"}, {\"bank\": \"BANK BSI\", \"nomor\": \"7124-9931-85\", \"nama\": \"YUPI DESFINA\"}, {\"bank\": \"DANA (E-WALET)\", \"nomor\": \"082125897551\", \"nama\": \"Yupi De****a, Ss\"}]",
- "ppdb_wa_nomor": "6283138735745"
+ "ppdb_wa_nomor": "6283138735745",
+ "tampil_testimoni_form": "Ya"
 };

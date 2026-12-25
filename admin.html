@@ -267,6 +267,8 @@
             <li class="nav-item"><button class="nav-link" data-tab="tabPrestasi">Kelola Prestasi</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabGuru">Kelola Guru</button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabWebSettings">Pengaturan Website</button></li>
+            <li class="nav-item"><button class="nav-link" data-tab="tabTestimoni">Kelola Testimoni <span
+                        class="badge bg-danger ms-1" id="tsBadge" style="display:none;"></span></button></li>
             <li class="nav-item"><button class="nav-link" data-tab="tabKonten">Konten Halaman</button></li>
         </ul>
 
@@ -1144,6 +1146,24 @@
         </div>
 
         <!-- ===== TAB: PENGATURAN WEBSITE ===== -->
+        <div id="tabTestimoni" class="admin-tab" style="display:none;">
+            <div class="admin-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Kelola Testimoni</h5>
+                        <small class="text-muted">Testimoni yang dikirim pengunjung dari Beranda. Hanya yang
+                            <strong>Disetujui</strong> tampil di website, setelah testimoni bawaan. Kontak pengirim
+                            (jika diisi) hanya terlihat di sini.</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-success" type="button" id="tsMuat"><i
+                            class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+                </div>
+                <div id="tsStatus" class="small mb-2"></div>
+                <div id="tsFilter" class="d-flex flex-wrap gap-2 mb-3"></div>
+                <div id="tsDaftar"></div>
+            </div>
+        </div>
+
         <div id="tabKonten" class="admin-tab" style="display:none;">
             <div class="admin-card">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -1589,9 +1609,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/bawaan.js?v=3"></script>
-    <script src="js/konten-skema.js?v=1"></script>
+    <script src="js/konten-skema.js?v=2"></script>
     <script src="js/admin.js?v=202612191"></script>
     <script src="js/admin-konten.js?v=1"></script>
+    <script src="js/admin-testimoni.js?v=1"></script>
 
 </body>
 
