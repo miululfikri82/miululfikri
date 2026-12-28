@@ -616,7 +616,7 @@ function aktifkanLightbox(rootSelector) {
     box.innerHTML = `
         <button type="button" class="lightbox-btn lightbox-close" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
         <button type="button" class="lightbox-btn lightbox-prev" aria-label="Sebelumnya"><i class="bi bi-chevron-left"></i></button>
-        <figure class="lightbox-fig"><img alt=""><figcaption></figcaption></figure>
+        <figure class="lightbox-fig"><img alt="Pratinjau foto galeri"><figcaption></figcaption></figure>
         <button type="button" class="lightbox-btn lightbox-next" aria-label="Berikutnya"><i class="bi bi-chevron-right"></i></button>`;
     document.body.appendChild(box);
 
@@ -715,7 +715,7 @@ function renderPrestasiItem(d) {
                     <div class="trophy"><i class="bi bi-${ikonPrestasi(d.ikon)}"></i></div>
                     <h5>${escapeHtml(d.kategori || d.judul)}</h5>
                 </div>
-                ${d.foto_url ? `<img src="${escapeHtml(ubahLinkGambar(d.foto_url, 600))}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;" onerror="this.remove()">` : ""}
+                ${d.foto_url ? `<img src="${escapeHtml(ubahLinkGambar(d.foto_url, 600))}" alt="${escapeHtml(d.judul)}" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;" onerror="this.remove()">` : ""}
                 <p>${d.peringkat ? `<strong>${escapeHtml(d.peringkat)}</strong> ` : ""}${escapeHtml(d.judul)}${d.tahun ? ` (${escapeHtml(d.tahun)})` : ""}.${d.deskripsi ? " " + escapeHtml(d.deskripsi) : ""}</p>
             </div>
         </div>`;
