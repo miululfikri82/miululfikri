@@ -5,8 +5,9 @@
         <textarea class="form-control mb-2" id="fasKet" maxlength="400" placeholder="Keterangan singkat"></textarea>
         <label class="form-label">Foto (maksimal 6)</label>
         <input type="file" class="form-control mb-2" id="fasFoto" accept="image/*" multiple>
+        <textarea class="form-control mb-2" id="fasLink" placeholder="Atau tempel link foto (Facebook, Instagram, Google Foto, dll.), satu link per baris"></textarea>
         <div id="fasLama" class="d-flex flex-wrap gap-2 mb-2"></div>
-        <input class="form-control mb-2" id="fasVideo" placeholder="Link video YouTube (opsional)">
+        <input class="form-control mb-2" id="fasVideo" placeholder="Link video dari mana saja (opsional)">
         <div class="d-flex gap-2"><button class="btn btn-success" id="fasSimpan">Simpan</button><button class="btn btn-light" id="fasBatal">Batal</button></div>
         <div id="fasStatus" class="mt-2"></div></div><div id="fasDaftar"></div>`;
     const $ = (id) => document.getElementById(id);
@@ -14,7 +15,7 @@
     const status = (t) => { $("fasStatus").textContent = t; };
     function kosongkan() {
         idUbah = "";
-        ["fasNama", "fasKet", "fasFoto", "fasVideo"].forEach((i) => { $(i).value = ""; });
+        ["fasNama", "fasKet", "fasLink", "fasFoto", "fasVideo"].forEach((i) => { $(i).value = ""; });
         $("fasLama").innerHTML = "";
         $("fasJudul").textContent = "Tambah Fasilitas";
     }
@@ -35,14 +36,15 @@
     }
     $("fasSimpan").onclick = async () => {
         const video = $("fasVideo").value.trim();
-        if (video && !fasYoutube(video)) return status("Link video harus dari YouTube.");
+        const link = $("fasLink").value.split(/\s+/).filter(Boolean);
+        if (![...link, video].filter(Boolean).every(fasAman)) return status("Link harus diawali http:// atau https://");
         const tombol = $("fasSimpan");
         tombol.disabled = true;
         status("Menyimpan...");
         try {
             const foto = await Promise.all([...$("fasFoto").files].map(kecilkan));
             const buang = [...document.querySelectorAll("#fasLama input:checked")].map((c) => c.value);
-            const r = await postAction({ action: "simpan_fasilitas", id: idUbah, nama: $("fasNama").value, keterangan: $("fasKet").value, video, foto, buang });
+            const r = await postAction({ action: "simpan_fasilitas", id: idUbah, nama: $("fasNama").value, keterangan: $("fasKet").value, video, foto, link, buang });
             if (r.result !== "success") status(r.message || "Gagal menyimpan.");
             else { kosongkan(); status("Tersimpan."); muat(); }
         } catch (e) { status("Gagal menyimpan. Periksa koneksi dan file foto."); }
