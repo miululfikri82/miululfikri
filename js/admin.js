@@ -586,7 +586,7 @@ function muatBiaya() {
                         .map((it) => `<li class="d-flex justify-content-between"><span>${it.nama}</span><span>${formatRupiah(it.nominal)}</span></li>`)
                         .join("");
                     return `
-                    <div class="border-bottom py-3">
+                    <div class="border-bottom py-3" data-id="${d.id}">
                         <div class="d-flex justify-content-between align-items-start">
                             <div class="flex-grow-1">
                                 <h6 class="mb-1">${d.kelas} - ${d.gelombang} ${d.periode ? `<small class="text-muted">(${d.periode})</small>` : ""}</h6>
@@ -684,7 +684,7 @@ function muatPersyaratan() {
                     const items = (d.daftar_item || "").split("\n").filter(Boolean);
                     const itemsHtml = items.map((it) => `<li>${it}</li>`).join("");
                     return `
-                    <div class="border-bottom py-3">
+                    <div class="border-bottom py-3" data-id="${d.id}">
                         <div class="d-flex justify-content-between align-items-start">
                             <div class="flex-grow-1">
                                 <span class="badge bg-success-subtle text-success mb-1">${d.jenis || "Persyaratan"}</span>
@@ -1872,7 +1872,7 @@ function prestasiRender() {
         return;
     }
     body.innerHTML = tampil.map((d) => `
-        <tr>
+        <tr data-id="${galeriEsc(d.id)}">
             <td>${d.foto_url ? `<img src="${galeriEsc(galeriUrlGambar(d.foto_url, 120))}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">` : "-"}</td>
             <td>${galeriEsc(d.tahun)}</td>
             <td>${d.peringkat ? `<span class="badge bg-warning text-dark">${galeriEsc(d.peringkat)}</span>` : "-"}</td>

@@ -22,7 +22,7 @@
     function muat() {
         fetch(GOOGLE_SCRIPT_URL + "?action=list_fasilitas").then((r) => r.json()).then((d) => {
             data = d;
-            $("fasDaftar").innerHTML = d.map((f, i) => `<div class="card p-2 mb-2 d-flex flex-row justify-content-between align-items-center"><strong>${fasEsc(f.nama)}</strong><span><button class="btn btn-sm btn-outline-success me-1" data-ubah="${i}">Ubah</button><button class="btn btn-sm btn-outline-danger" data-hapus="${i}">Hapus</button></span></div>`).join("") || "Belum ada fasilitas.";
+            $("fasDaftar").innerHTML = d.map((f, i) => `<div data-id="${fasEsc(f.id)}" class="card p-2 mb-2 d-flex flex-row justify-content-between align-items-center"><strong>${fasEsc(f.nama)}</strong><span><button class="btn btn-sm btn-outline-success me-1" data-ubah="${i}">Ubah</button><button class="btn btn-sm btn-outline-danger" data-hapus="${i}">Hapus</button></span></div>`).join("") || "Belum ada fasilitas.";
         }).catch(() => status("Gagal memuat. Pastikan Apps Script sudah di-deploy ulang."));
     }
     function kecilkan(file) {
