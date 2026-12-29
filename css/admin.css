@@ -1,0 +1,37 @@
+/* Tata letak panel admin */
+#adminContent.container{max-width:none;padding:0 24px 40px 284px}
+.adm-side{position:fixed;inset:0 auto 0 0;width:260px;background:#0f3d2a;color:#fff;display:flex;flex-direction:column;z-index:1040;transition:transform .2s}
+.adm-brand{padding:18px 20px;font-weight:700;display:flex;gap:10px;align-items:center}
+.adm-brand img{width:36px;height:36px;object-fit:contain}
+#adminContent #adminTabs{flex:1;flex-direction:column;flex-wrap:nowrap;overflow-y:auto;border:0;margin:0!important;padding:0 10px 16px}
+#adminTabs .nav-group{font-size:12px;color:#a9d5bf;padding:14px 12px 4px;list-style:none}
+#adminContent #adminTabs .nav-link{width:100%;display:flex;align-items:center;gap:10px;text-align:left;color:#e4f2ea;border:0;border-radius:10px;padding:10px 12px;font-size:14px;background:none}
+#adminContent #adminTabs .nav-link:hover{background:rgba(255,255,255,.1)}
+#adminContent #adminTabs .nav-link.active{background:#fff;color:#0f3d2a;font-weight:600}
+.adm-top{position:sticky;top:0;z-index:1020;display:flex;align-items:center;gap:12px;padding:12px 0;margin-bottom:16px;background:var(--section-bg);border-bottom:1px solid rgba(128,128,128,.25)}
+.adm-top h1{font-size:1.2rem;font-weight:700;margin:0;flex:1;min-width:0;color:var(--text)}
+.adm-menu,.adm-shade{display:none}
+.admin-tab{max-width:1200px;margin:0 auto}
+#adminContent .admin-card{border-radius:12px;box-shadow:none;border:1px solid rgba(128,128,128,.22)}
+#adminContent .form-control,#adminContent .form-select{min-height:42px}
+#adminContent :focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+@media(max-width:991.98px){
+  #adminContent.container{padding:0 12px 32px}
+  .adm-side{transform:translateX(-100%);visibility:hidden}
+  .adm-open .adm-side{transform:none;visibility:visible}
+  .adm-open .adm-shade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1035}
+  .adm-menu{display:inline-flex}
+}
+@media(max-width:767.98px){
+  #adminContent .admin-card{padding:16px}
+  #adminContent .admin-card>.d-flex{flex-wrap:wrap;gap:8px}
+  #adminContent .form-control,#adminContent .form-select{font-size:16px}
+  .adm-top .adm-web span{display:none}
+  /* tabel menjadi kartu */
+  table.adm-cards thead{display:none}
+  table.adm-cards,table.adm-cards tbody,table.adm-cards tr,table.adm-cards td{display:block;width:100%}
+  table.adm-cards tr{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+  table.adm-cards td{border:0;padding:5px 0;overflow-wrap:anywhere}
+  table.adm-cards td[data-label]::before{content:attr(data-label);display:block;font-size:12px;opacity:.65}
+}
+@media(prefers-reduced-motion:reduce){.adm-side{transition:none}}
